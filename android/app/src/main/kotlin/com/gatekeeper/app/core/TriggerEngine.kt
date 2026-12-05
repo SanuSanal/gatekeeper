@@ -35,10 +35,8 @@ object TriggerEngine {
                 is Event.GeofenceRegistered -> onGeofenceRegistered()
                 is Event.ActivityRegistered -> {
                     // A fresh registration has no knowledge of the current activity; any previous value may be stale.
-                    val wasActive = s.vehicleSignalActive(config)
                     s = s.copy(activityRegisteredAt = now, inVehicle = SignalState.UNKNOWN, inVehicleAt = now)
                     log(LogCategory.VEHICLE, "Activity Recognition registered")
-                    onPossibleFallingEdge(wasActive)
                 }
                 is Event.GeofenceTransition -> onGeofence(event)
                 is Event.VehicleActivity -> onVehicle(event)
@@ -155,7 +153,7 @@ object TriggerEngine {
                     geofenceAt = e.at,
                     sessionId = s.sessionId + 1,
                     armed = true,
-                    allSignalsInactiveSince = if (s.vehicleSignalActive(config)) null else s.allSignalsInactiveSince,
+                    allSignalsInactiveSince = if (s.carSignalActive(config)) null else s.allSignalsInactiveSince,
                 )
                 if (initialSync) {
                     // Geofence (re)registration reports the current state; it is not an arrival. Vehicle
@@ -179,19 +177,31 @@ object TriggerEngine {
         }
 
         private fun onGenuineEnter() {
-            val inVehicle = config.activityRecognitionEnabled && s.inVehicle == SignalState.ACTIVE
             val aaConnected = config.androidAutoEnabled && s.androidAuto == SignalState.ACTIVE
             val btConnected = config.carBluetoothEnabled && s.carBluetoothConnected
             when {
-                inVehicle && config.immediateTriggerEnabled ->
-                    attemptCall(TriggerSource.ENTER_WHILE_IN_VEHICLE)
-                inVehicle -> scheduleDelayed(TriggerSource.ENTER_WHILE_IN_VEHICLE_DELAYED)
-                aaConnected -> scheduleDelayed(TriggerSource.ENTER_WITH_ANDROID_AUTO)
-                btConnected -> scheduleDelayed(TriggerSource.ENTER_WITH_CAR_BLUETOOTH)
+                aaConnected || btConnected ->
+                    confirmArrival(if (aaConnected) TriggerSource.ENTER_WITH_ANDROID_AUTO else TriggerSource.ENTER_WITH_CAR_BLUETOOTH)
                 else -> {
-                    log(LogCategory.TRIGGER, "Entered without an active vehicle signal: waiting")
+                    val note = if (s.inVehicleActive(config)) " (in vehicle, but that alone never calls)" else ""
+                    log(LogCategory.TRIGGER, "Entered without Android Auto or car Bluetooth$note: waiting")
+                    // Android Auto is only observed while a decision window runs; its first reading confirms the arrival.
                     if (config.androidAutoEnabled) effects += Effect.WakeWindow(WakeReason.GEOFENCE_ENTER)
                 }
+            }
+        }
+
+        /**
+         * An arrival that Android Auto or car Bluetooth confirms. Being IN_VEHICLE as well lets it call at once;
+         * otherwise it takes the delayed, revalidated path.
+         */
+        private fun confirmArrival(source: TriggerSource) {
+            s = s.copy(allSignalsInactiveSince = null)
+            when {
+                s.pending != null -> log(LogCategory.TRIGGER, "$source merged into pending trigger")
+                s.inVehicleActive(config) && config.immediateTriggerEnabled -> attemptCall(TriggerSource.ENTER_WHILE_IN_VEHICLE)
+                s.inVehicleActive(config) -> scheduleDelayed(TriggerSource.ENTER_WHILE_IN_VEHICLE_DELAYED)
+                else -> scheduleDelayed(source)
             }
         }
 
@@ -206,20 +216,12 @@ object TriggerEngine {
                 log(LogCategory.VEHICLE, "Duplicate IN_VEHICLE ${if (e.inVehicle) "ENTER" else "EXIT"} ignored$tag")
                 return
             }
-            val wasActive = s.vehicleSignalActive(config)
             s = s.copy(inVehicle = next, inVehicleAt = e.at)
             log(LogCategory.VEHICLE, "IN_VEHICLE ${if (e.inVehicle) "ENTER" else "EXIT"}$tag")
-            if (!config.activityRecognitionEnabled || !s.monitoring) return
-            if (e.inVehicle) {
-                val sync = e.at <= s.activityRegisteredAt + config.initialSyncWindowMs
-                if (sync) {
-                    log(LogCategory.VEHICLE, "IN_VEHICLE reported during registration sync: not treated as a new signal")
-                    s = s.copy(allSignalsInactiveSince = null)
-                    return
-                }
-                onRisingEdge(TriggerSource.ACTIVITY_IN_VEHICLE, WakeReason.IN_VEHICLE)
-            } else {
-                onPossibleFallingEdge(wasActive)
+            // IN_VEHICLE never schedules a call by itself: Activity Recognition reports it for a phone carried
+            // around at home. It is only read when Android Auto / car Bluetooth confirms an arrival.
+            if (e.inVehicle && config.activityRecognitionEnabled && s.monitoring && s.geofence == GeofenceState.INSIDE) {
+                log(LogCategory.VEHICLE, "IN_VEHICLE alone does not call: waiting for Android Auto or car Bluetooth")
             }
         }
 
@@ -228,7 +230,7 @@ object TriggerEngine {
             val tag = if (e.simulated) " [simulated]" else ""
             val prev = s.androidAuto
             if (prev == e.state) return
-            val wasActive = s.vehicleSignalActive(config)
+            val wasActive = s.carSignalActive(config)
             s = s.copy(androidAuto = e.state, androidAutoAt = e.at)
             log(LogCategory.ANDROID_AUTO, "Android Auto ${e.state.name.lowercase()}$tag")
             if (!config.androidAutoEnabled || !s.monitoring) return
@@ -236,15 +238,24 @@ object TriggerEngine {
                 // A reading after "not observed" is only a real connection if the car just connected over
                 // Bluetooth (that is what woke us). Otherwise it may be a car that has been connected for a
                 // long time (e.g. the UI was opened while sitting in the parked car).
+                // Likewise right after a genuine ENTER: that ENTER woke us, and Android Auto was connected for the
+                // drive home, so its first reading confirms an arrival by car.
+                val arrivedAt = s.genuineArrivalAt(config)
+                val justArrived = arrivedAt != null && e.at - arrivedAt <= config.arrivalAaCorrelationMs
                 val genuine = prev == SignalState.INACTIVE ||
                     (s.carBluetoothConnected && e.at - s.carBluetoothAt <= config.bluetoothAaCorrelationMs) ||
+                    justArrived ||
                     e.simulated
                 if (!genuine) {
                     log(LogCategory.ANDROID_AUTO, "Android Auto already connected when first observed: not treated as a new connection")
                     s = s.copy(allSignalsInactiveSince = null)
                     return
                 }
-                onRisingEdge(TriggerSource.ANDROID_AUTO, null)
+                if (justArrived) {
+                    confirmArrival(TriggerSource.ENTER_WITH_ANDROID_AUTO)
+                } else {
+                    onRisingEdge(TriggerSource.ANDROID_AUTO, null)
+                }
             } else {
                 onPossibleFallingEdge(wasActive)
             }
@@ -254,7 +265,7 @@ object TriggerEngine {
             markSource(e)
             val tag = if (e.simulated) " [simulated]" else ""
             if (s.carBluetoothConnected == e.connected) return
-            val wasActive = s.vehicleSignalActive(config)
+            val wasActive = s.carSignalActive(config)
             s = s.copy(carBluetoothConnected = e.connected, carBluetoothAt = e.at)
             log(LogCategory.BLUETOOTH, "Car Bluetooth ${if (e.connected) "connected" else "disconnected"}$tag")
             if (!s.monitoring) return
@@ -293,7 +304,7 @@ object TriggerEngine {
         }
 
         private fun onPossibleFallingEdge(wasActive: Boolean) {
-            if (!wasActive || s.vehicleSignalActive(config)) return
+            if (!wasActive || s.carSignalActive(config)) return
             s = s.copy(allSignalsInactiveSince = now)
             cancelPending("vehicle signal no longer active")
         }
@@ -349,7 +360,7 @@ object TriggerEngine {
                 !s.monitoring -> "monitoring stopped"
                 s.geofence != GeofenceState.INSIDE -> "no longer inside geofence"
                 s.sessionId != p.sessionId -> "geofence session changed"
-                !s.vehicleSignalActive(config) -> "no vehicle signal active"
+                !s.carSignalActive(config) -> "neither Android Auto nor car Bluetooth is connected"
                 else -> null
             }
             if (reason != null) {

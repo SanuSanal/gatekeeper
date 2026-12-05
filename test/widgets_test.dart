@@ -115,6 +115,9 @@ void main() {
     await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('Enter geofence'), 300, scrollable: find.byType(Scrollable).last);
+    // scrollUntilVisible can stop with the button under the bottom navigation bar; bring it fully into view.
+    await tester.ensureVisible(find.text('Enter geofence'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Enter geofence'));
     await tester.pump();
     expect(platform.simulated, ['enter']);

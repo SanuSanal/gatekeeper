@@ -45,8 +45,9 @@ class PermissionService {
     PermissionItem(
       id: 'activity',
       title: 'Physical activity',
-      rationale: 'Lets GateKeeper know when you are driving (IN_VEHICLE) so walking into the area never calls the gate.',
-      unavailableWithout: 'In-vehicle detection',
+      rationale: 'Lets GateKeeper tell when you are driving (IN_VEHICLE), so an arrival that Android Auto or your car '
+          'confirms is called without waiting. It never triggers a call on its own.',
+      unavailableWithout: 'Immediate arrival calls',
       permissions: [Permission.activityRecognition],
     ),
     PermissionItem(

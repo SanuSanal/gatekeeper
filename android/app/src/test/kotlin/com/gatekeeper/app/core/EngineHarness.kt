@@ -100,6 +100,12 @@ class EngineHarness(
     fun inVehicle(active: Boolean) = send(Event.VehicleActivity(now, active))
     fun androidAuto(state: SignalState) = send(Event.AndroidAutoChanged(now, state))
     fun carBluetooth(connected: Boolean) = send(Event.CarBluetoothChanged(now, connected))
+
+    /** Driving the chosen car: its Bluetooth is connected and Activity Recognition reports IN_VEHICLE. */
+    fun drivingInCar() {
+        carBluetooth(true)
+        inVehicle(true)
+    }
     fun stop() = send(Event.StopMonitoring(now, "test"))
     fun prerequisites(p: Prerequisites) = send(Event.PrerequisitesChanged(now, p))
 

@@ -75,8 +75,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     title: 'Welcome to GateKeeper',
                     body: 'GateKeeper phones your gate automatically when you drive into your parking area, '
                         'or when you get into your car while parked there.\n\n'
-                        'It only calls when you are inside the parking geofence AND a vehicle signal is active '
-                        '(driving detected, connected to your car’s Bluetooth, or Android Auto). '
+                        'It only calls when you are inside the parking geofence AND your phone is connected to '
+                        'Android Auto or your car’s Bluetooth. Driving detection alone never calls. '
                         'Walking in never calls. '
                         'Each arrival makes at most one call, with a cooldown.\n\n'
                         'Everything stays on this phone. No account, no tracking.',

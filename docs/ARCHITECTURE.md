@@ -43,12 +43,12 @@
 | Signal | Source | Wakes a dead process? | Qualifies as a vehicle signal? |
 |---|---|---|---|
 | Geofence ENTER/EXIT | `GeofencingClient`, PendingIntent → `GeofenceReceiver` | Yes | n/a (location) |
-| IN_VEHICLE ENTER/EXIT | Activity Recognition Transition API → `ActivityTransitionReceiver` | Yes | Yes |
+| IN_VEHICLE ENTER/EXIT | Activity Recognition Transition API → `ActivityTransitionReceiver` | Yes | **No**: only makes a confirmed arrival immediate (it misfires at home) |
 | Android Auto | `CarConnection` LiveData (public API) | **No**: dynamic receiver only | Yes |
 | Car Bluetooth ACL connect/disconnect | `ACTION_ACL_CONNECTED` / `_DISCONNECTED` (implicit-broadcast exception) → `CarBluetoothReceiver` | Yes | Yes, when *Car Bluetooth counts as driving* is on (the default) and a car is chosen; otherwise wake only |
 | Boot / app update | `BOOT_COMPLETED`, `MY_PACKAGE_REPLACED` | Yes | n/a (re-registers) |
 
-**Decision window.** No service runs while you are parked and idle. A wake event that matters (genuine geofence ENTER, car Bluetooth connect while inside, IN_VEHICLE while inside, a pending trigger) starts `DecisionWindowService`. This is a `connectedDevice` foreground service that lasts at most 150 s and shows a low-importance notification with a **Stop monitoring** action. It observes Android Auto, keeps the process alive for the delay timer and hosts the call. Starting it from the background relies on documented exemptions: geofence and activity-transition events and, for the car Bluetooth wake-up, the app's battery-optimisation exemption (the app prompts for it with `CAR_WAKE_BLOCKED`). The car itself is chosen from the phone's bonded-device list (`BluetoothAdapter.getBondedDevices()`, names via `BLUETOOTH_CONNECT`).
+**Decision window.** No service runs while you are parked and idle. A wake event that matters (genuine geofence ENTER, car Bluetooth connect while inside, a pending trigger) starts `DecisionWindowService`. This is a `connectedDevice` foreground service that lasts at most 150 s and shows a low-importance notification with a **Stop monitoring** action. It observes Android Auto, keeps the process alive for the delay timer and hosts the call. Starting it from the background relies on documented exemptions: geofence and activity-transition events and, for the car Bluetooth wake-up, the app's battery-optimisation exemption (the app prompts for it with `CAR_WAKE_BLOCKED`). The car itself is chosen from the phone's bonded-device list (`BluetoothAdapter.getBondedDevices()`, names via `BLUETOOTH_CONNECT`).
 
 > The plan proposed `shortService`. `connectedDevice` was used instead because `shortService` exists only on API 34+ while minSdk is 30. On Android 14+ its prerequisite is met by the normal `CHANGE_NETWORK_STATE` permission (or `BLUETOOTH_CONNECT`).
 
@@ -57,10 +57,11 @@
 Phases (derived from persisted state): `STOPPED`, `MONITORING_OUTSIDE`, `MONITORING_INSIDE`, `WAITING_FOR_VEHICLE_SIGNAL`, `PENDING_DELAYED_CALL`, `CALLING`, `COOLDOWN`.
 
 ```
-                 genuine ENTER + IN_VEHICLE active ──────────────► attemptCall (Scenario B, immediate)
-MONITORING_OUTSIDE ── genuine ENTER (no signal) ──► WAITING_FOR_VEHICLE_SIGNAL
-                 genuine ENTER + AA connected ─┐                     │ rising edge: IN_VEHICLE enter / AA connect
-                                               ▼                     ▼
+   genuine ENTER + (AA or car BT) + IN_VEHICLE ──────────────► attemptCall (Scenario B, immediate)
+MONITORING_OUTSIDE ── genuine ENTER (no car signal) ──► WAITING_FOR_VEHICLE_SIGNAL
+   genuine ENTER + (AA or car BT) ─┐                       │ rising edge: AA connect / car BT connect
+   AA first reading ≤150 s after ──┤                       │ (IN_VEHICLE alone: logged, never a trigger)
+   a genuine ENTER                 ▼                       ▼
                                    PENDING_DELAYED_CALL (delay, default 5 s; merges overlapping signals)
                                      │ EXIT / stop / signals lost / prerequisite lost → cancel
                                      ▼ TimerFired: revalidate inside + same session + signal + prereqs + not cooldown
@@ -69,16 +70,17 @@ MONITORING_OUTSIDE ── genuine ENTER (no signal) ──► WAITING_FOR_VEHICL
 
 Rules (see `TriggerEngine.kt`):
 
-1. **Genuine ENTER** starts a new inside-session with `armed = true`. If IN_VEHICLE is active (and the immediate trigger is enabled), call now (Scenario B, which takes priority). With immediate disabled, or with only Android Auto or car Bluetooth connected, use the delayed path: neither is proof of driving.
-2. **Initial sync.** Transitions within 30 s of geofence or activity registration (start, reboot, settings change) only record state. They never fire Scenario B from possibly stale vehicle state.
-3. **Rising edge while inside and armed** schedules one pending call. A second signal while pending is merged, not duplicated.
-4. **Revalidation** after the delay re-checks everything, including a fresh SIM and permission reconcile. The runtime reconciles prerequisites before every external event and timer.
-5. **One call per episode.** A call disarms the session. It re-arms on a genuine EXIT, or once every vehicle signal has been inactive for ≥ 5 min (so getting back into the car next morning works, but signal flapping at the gate does not call twice). The **cooldown** blocks all calls regardless.
-6. **Ordering.** Each source (geofence, vehicle, AA, Bluetooth) is monotonic by event time. An older event delivered late is dropped, and an event repeating the current state is a no-op. Activity events carry `elapsedRealtimeNanos` and geofence events use the triggering fix time.
-7. **Android Auto first reading.** When the observer starts, `UNKNOWN → ACTIVE` counts as a new connection only if the car's Bluetooth connected within the last 150 s. Otherwise it may be a car that has been connected for a long time (for example, the UI opened in a parked car).
-8. **Car Bluetooth state.** A connect broadcast is always a fresh connection, so it needs no first-reading check. The stored state is cleared when no disconnect broadcast will come: on boot, and when the car is changed or removed (the old car's disconnect is filtered out by address). Clearing can only lose a signal, never invent one.
-9. **Write-ahead.** `calling = true` and `lastCallAt` are committed before `placeCall()` runs. If the process dies, `ProcessRestored` marks the result `UNKNOWN_PROCESS_DIED` and never retries. A restored pending timer more than 15 s past its deadline is discarded, and an earlier one is rescheduled.
-10. **Test mode.** The engine emits `SimulateCall` instead of `PlaceCall`, and the runtime refuses to dial in test mode as a second guard.
+1. **Only car signals call.** A call needs Android Auto connected or the chosen car's Bluetooth connected (*Car Bluetooth counts as driving*). IN_VEHICLE never schedules a call by itself: Activity Recognition reports it for a phone carried around at home. Revalidation also requires a car signal.
+2. **Genuine ENTER** starts a new inside-session with `armed = true`. If a car signal is active and IN_VEHICLE is too (and the immediate trigger is enabled), call now (Scenario B). Otherwise a car signal takes the delayed path. Without one, the ENTER wakes the decision window to read Android Auto.
+3. **Initial sync.** Transitions within 30 s of geofence or activity registration (start, reboot, settings change) only record state. They never fire Scenario B from possibly stale vehicle state.
+4. **Rising edge while inside and armed** schedules one pending call. A second signal while pending is merged, not duplicated.
+5. **Revalidation** after the delay re-checks everything, including a fresh SIM and permission reconcile. The runtime reconciles prerequisites before every external event and timer.
+6. **One call per episode.** A call disarms the session. It re-arms on a genuine EXIT, or once every car signal has been inactive for ≥ 5 min (so getting back into the car next morning works, but signal flapping at the gate does not call twice). The **cooldown** blocks all calls regardless.
+7. **Ordering.** Each source (geofence, vehicle, AA, Bluetooth) is monotonic by event time. An older event delivered late is dropped, and an event repeating the current state is a no-op. Activity events carry `elapsedRealtimeNanos` and geofence events use the triggering fix time.
+8. **Android Auto first reading.** When the observer starts, `UNKNOWN → ACTIVE` counts as a new connection only if the car's Bluetooth connected within the last 150 s (leaving), or a genuine ENTER happened within the last 150 s (arriving: Android Auto was connected for the drive and the ENTER is what woke the observer). Otherwise it may be a car that has been connected for a long time (for example, the UI opened in a parked car).
+9. **Car Bluetooth state.** A connect broadcast is always a fresh connection, so it needs no first-reading check. The stored state is cleared when no disconnect broadcast will come: on boot, and when the car is changed or removed (the old car's disconnect is filtered out by address). Clearing can only lose a signal, never invent one.
+10. **Write-ahead.** `calling = true` and `lastCallAt` are committed before `placeCall()` runs. If the process dies, `ProcessRestored` marks the result `UNKNOWN_PROCESS_DIED` and never retries. A restored pending timer more than 15 s past its deadline is discarded, and an earlier one is rescheduled.
+11. **Test mode.** The engine emits `SimulateCall` instead of `PlaceCall`, and the runtime refuses to dial in test mode as a second guard.
 
 ## Calling
 

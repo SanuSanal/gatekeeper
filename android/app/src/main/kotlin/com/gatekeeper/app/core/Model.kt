@@ -31,15 +31,18 @@ enum class GeofenceState { UNKNOWN, INSIDE, OUTSIDE }
 enum class SignalState { UNKNOWN, ACTIVE, INACTIVE }
 
 enum class TriggerSource {
-    /** Scenario B: geofence ENTER while IN_VEHICLE was already active. Immediate. */
+    /** Scenario B: arrival confirmed by Android Auto / car Bluetooth while IN_VEHICLE was active. Immediate. */
     ENTER_WHILE_IN_VEHICLE,
-    /** ENTER while in vehicle but the immediate trigger is disabled: delayed path. */
+    /** As above but the immediate trigger is disabled: delayed path. */
     ENTER_WHILE_IN_VEHICLE_DELAYED,
-    /** ENTER while Android Auto was already connected: delayed path (AA is not proof of driving). */
+    /** ENTER while Android Auto was connected, or its first reading right after a genuine ENTER: delayed path. */
     ENTER_WITH_ANDROID_AUTO,
     /** ENTER while connected to the chosen car's Bluetooth: delayed path. */
     ENTER_WITH_CAR_BLUETOOTH,
-    /** Scenario A: already inside, IN_VEHICLE became active. */
+    /**
+     * Legacy: already inside, IN_VEHICLE became active. No longer produced (IN_VEHICLE alone misfires at
+     * home); kept so persisted trigger records and old log entries still parse.
+     */
     ACTIVITY_IN_VEHICLE,
     /** Scenario A/C: already inside, Android Auto connected. */
     ANDROID_AUTO,
@@ -68,7 +71,7 @@ enum class ErrorReason {
 
 enum class LogCategory { GEOFENCE, VEHICLE, ANDROID_AUTO, BLUETOOTH, TRIGGER, CALL, SYSTEM, ERROR, TEST }
 
-enum class WakeReason { GEOFENCE_ENTER, CAR_BLUETOOTH, IN_VEHICLE, PENDING_TRIGGER }
+enum class WakeReason { GEOFENCE_ENTER, CAR_BLUETOOTH, PENDING_TRIGGER }
 
 data class EngineConfig(
     val delayMs: Long = 5_000,
@@ -87,6 +90,8 @@ data class EngineConfig(
     val staleTimerGraceMs: Long = 15_000,
     /** How long after a car-Bluetooth connect an UNKNOWN->ACTIVE Android Auto reading counts as a real connection. */
     val bluetoothAaCorrelationMs: Long = 150_000,
+    /** How long after a genuine geofence ENTER an UNKNOWN->ACTIVE Android Auto reading counts as an arrival by car. */
+    val arrivalAaCorrelationMs: Long = 150_000,
 )
 
 data class Prerequisites(
@@ -142,7 +147,7 @@ data class EngineState(
     val sessionId: Long = 0,
     /** True when the current episode may still produce a call. */
     val armed: Boolean = false,
-    /** When the last qualifying vehicle signal stopped being active (null while one is active or never seen). */
+    /** When the last car signal (Android Auto / car Bluetooth) stopped being active (null while one is active or never seen). */
     val allSignalsInactiveSince: Long? = null,
     val pending: PendingTrigger? = null,
     /** Write-ahead flag: set (and persisted) before the call is placed. */
@@ -164,10 +169,21 @@ data class EngineState(
         else -> Phase.MONITORING_OUTSIDE
     }
 
-    fun vehicleSignalActive(config: EngineConfig): Boolean =
-        (config.activityRecognitionEnabled && inVehicle == SignalState.ACTIVE) ||
-            (config.androidAutoEnabled && androidAuto == SignalState.ACTIVE) ||
+    /**
+     * The signals that may place a call: Android Auto or the chosen car's Bluetooth. IN_VEHICLE is not one of
+     * them: Activity Recognition reports it for a phone moved around at home, so it only speeds up an arrival
+     * that one of these already confirms.
+     */
+    fun carSignalActive(config: EngineConfig): Boolean =
+        (config.androidAutoEnabled && androidAuto == SignalState.ACTIVE) ||
             (config.carBluetoothEnabled && carBluetoothConnected)
+
+    fun inVehicleActive(config: EngineConfig): Boolean =
+        config.activityRecognitionEnabled && inVehicle == SignalState.ACTIVE
+
+    /** When the current inside-session began with a real arrival (not a registration sync), else null. */
+    fun genuineArrivalAt(config: EngineConfig): Long? =
+        geofenceAt.takeIf { geofence == GeofenceState.INSIDE && it > geofenceRegisteredAt + config.initialSyncWindowMs }
 
     fun inCooldown(config: EngineConfig, now: Long): Boolean =
         lastCallAt != null && now < lastCallAt + config.cooldownMs

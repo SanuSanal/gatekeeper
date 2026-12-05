@@ -6,7 +6,8 @@ Everything below comes from reading the platform documentation and the library i
 
 - `androidx.car.app.connection.CarConnection` is a `LiveData` backed by a content-provider query to the Android Auto host plus a **dynamically registered** broadcast receiver (confirmed in `androidx.car.app:app:1.7.0`). It cannot wake a stopped app; it only reports while our process is alive and observing.
 - GateKeeper therefore observes it only during a **decision window** (≤ 150 s) or while the UI is visible. At other times Android Auto is shown as *Not observed* and does not count as active.
-- To catch "got into the car at home" without a service running all the time, the **car's Bluetooth connection** (an implicit-broadcast exception) wakes the app. If Android Auto connects more than about 150 s after Bluetooth, it is missed; IN_VEHICLE still covers that case once the car moves.
+- To catch "got into the car at home" without a service running all the time, the **car's Bluetooth connection** (an implicit-broadcast exception) wakes the app. If Android Auto connects more than about 150 s after Bluetooth, it is missed (turn on *Car Bluetooth counts as driving* to call on the Bluetooth connection itself).
+- Arriving with Android Auto only works the same way: the geofence ENTER wakes the app, and Android Auto's first reading within 150 s confirms the arrival.
 - No undocumented Android Auto broadcasts or internals are used.
 
 ## Car Bluetooth
@@ -17,7 +18,8 @@ Everything below comes from reading the platform documentation and the library i
 
 ## Activity Recognition
 
-- IN_VEHICLE detection typically takes **30 s to a few minutes** and needs the car to be moving. In a parking lot the departure trigger may only fire near the gate.
+- IN_VEHICLE **never calls by itself**. The Transition API can report IN_VEHICLE while the phone is carried around at home, which used to dial the gate from the house. It now only lets an arrival that Android Auto or car Bluetooth confirms skip the delay, so a car with neither connected never calls.
+- IN_VEHICLE detection typically takes **30 s to a few minutes** and needs the car to be moving, so on many arrivals it is not detected yet and the 5 s delayed path is used.
 - The Transition API reports *changes* only. A missed EXIT can leave IN_VEHICLE stale; a fresh registration (start, reboot, update) resets it to *Unknown*.
 - Whether an initial ENTER is delivered right after registration varies. Events within 30 s of registration are treated as state sync, not new signals.
 

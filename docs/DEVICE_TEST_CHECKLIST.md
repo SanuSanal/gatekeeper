@@ -16,17 +16,18 @@ Record for each: device model, Android version, OEM skin, pass/fail, and the rel
 
 ## 1. Scenario B: arrive while driving (immediate)
 
-- [ ] Drive into the geofence with IN_VEHICLE detected (log shows `IN_VEHICLE ENTER` before `ENTER geofence`) → call at ENTER with no delay.
+- [ ] Drive into the geofence with IN_VEHICLE detected and car Bluetooth connected (*Car Bluetooth counts as driving* on) → call at ENTER with no delay.
+- [ ] Same with Android Auto only (*Car Bluetooth counts as driving* off) → `ENTER geofence`, decision window, `Android Auto active` → call at once (`ENTER_WHILE_IN_VEHICLE`), or after 5 s (`ENTER_WITH_ANDROID_AUTO`) if IN_VEHICLE wasn't detected.
 - [ ] Note the ENTER latency relative to physically crossing the boundary.
 
 ## 2. Walk in (no call)
 
 - [ ] Walk into the geofence → `ENTER geofence`, `waiting`, no call.
 
-## 3. Scenario A: already inside, start driving
+## 3. IN_VEHICLE at home never calls
 
-- [ ] Parked inside for more than 5 min, start driving → `IN_VEHICLE ENTER` → call after 5 s. Note how long IN_VEHICLE took.
-- [ ] Same with the **screen off and phone locked**.
+- [ ] Inside the geofence, car not connected: simulate *In vehicle* in test mode (or wait for a real misfire) → log shows `IN_VEHICLE alone does not call`, no call.
+- [ ] Parked inside for more than 5 min, get in the car → the call comes from car Bluetooth or Android Auto (§4, §4b), never from `IN_VEHICLE ENTER`.
 
 ## 4. Scenario C: already inside, Android Auto connects
 
@@ -37,19 +38,19 @@ Record for each: device model, Android version, OEM skin, pass/fail, and the rel
 ## 4b. Car Bluetooth without Android Auto
 
 - [ ] Android Auto off in Settings (or a car without it), car chosen, parked inside for more than 5 min, process killed → get in the car → `Car Bluetooth connected` → call after 5 s (`CAR_BLUETOOTH`).
-- [ ] Drive home connected to the car → `ENTER geofence` → call after 5 s (`ENTER_WITH_CAR_BLUETOOTH`) if IN_VEHICLE hasn't already triggered an immediate call.
+- [ ] Drive home connected to the car → `ENTER geofence` → call after 5 s (`ENTER_WITH_CAR_BLUETOOTH`), or at once if IN_VEHICLE is also detected.
 - [ ] Turn the car off and on again within 5 min → no second call.
 - [ ] Restart the phone while connected to the car → log shows `Car Bluetooth state cleared (phone restarted)`.
 
 ## 5. Cancellation (Scenario D)
 
 - [ ] During the 5 s delay (test mode makes this easy): Stop monitoring → cancelled.
-- [ ] During the delay: unplug AA / stop the car → `vehicle signal no longer active`, cancelled.
+- [ ] During the delay: unplug AA / stop the car → `vehicle signal no longer active`, cancelled (even if IN_VEHICLE is still active).
 - [ ] During the delay: revoke phone permission → cancelled, error shown.
 
 ## 6. Duplicates and cooldown
 
-- [ ] AA and IN_VEHICLE both active → exactly one call.
+- [ ] AA and car Bluetooth both active → exactly one call.
 - [ ] Leave and re-enter within 3 min → second call suppressed (cooldown in log).
 - [ ] Leave, wait more than 3 min, re-enter driving → new call.
 - [ ] Gate queue: stop and go near the gate for a few minutes after the arrival call → no second call.

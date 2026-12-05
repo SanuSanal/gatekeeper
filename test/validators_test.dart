@@ -63,6 +63,11 @@ void main() {
       expect(Validators.settings(s), hasLength(1));
     });
 
+    test('Activity Recognition alone is not enough: it never calls by itself', () {
+      const s = GateSettings(androidAutoEnabled: false, activityRecognitionEnabled: true);
+      expect(Validators.settings(s), hasLength(1));
+    });
+
     test('car Bluetooth counts as a vehicle signal once a car is chosen', () {
       const noCar = GateSettings(androidAutoEnabled: false, activityRecognitionEnabled: false);
       expect(Validators.settings(noCar), hasLength(1), reason: 'switch on but no car chosen');

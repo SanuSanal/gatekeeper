@@ -52,14 +52,16 @@ Many gated communities and parking lots use a **call-to-open** gate: you ring a 
 GateKeeper calls only when **both** of these are true:
 
 1. you are **inside** the parking geofence (a circle around your spot, 150 m by default), **and**
-2. a **vehicle signal** is active: Android's activity detection says you are *in a vehicle*, your phone is connected to **your car's Bluetooth**, or it's connected to **Android Auto**. None of them needs the others, so a car without Android Auto works too.
+2. a **car signal** is active: your phone is connected to **Android Auto**, or to **your car's Bluetooth** (with **Car Bluetooth counts as driving** on). Either one works alone, so a car without Android Auto works too.
+
+Android's activity detection (*in a vehicle*) never calls by itself, because it can report driving while you carry the phone around at home. It only lets an arrival that Android Auto or car Bluetooth confirms skip the 5 s wait.
 
 | Situation | What happens |
 |---|---|
-| **Arriving:** you drive into the geofence and you're already detected as driving | Calls **immediately** |
-| **Arriving** connected to your car's Bluetooth or Android Auto, before driving is detected | Waits **5 s**, re-checks everything, then calls |
-| **Leaving:** you're parked inside and you get into the car (its Bluetooth connects), start driving, or Android Auto connects | Waits **5 s**, re-checks everything, then calls |
-| **Walking** into the area | Never calls |
+| **Arriving** with Android Auto or car Bluetooth connected, and you're detected as driving | Calls **immediately** |
+| **Arriving** with Android Auto or car Bluetooth connected, driving not detected | Waits **5 s**, re-checks everything, then calls |
+| **Leaving:** you're parked inside and you get into the car (its Bluetooth connects, or Android Auto connects) | Waits **5 s**, re-checks everything, then calls |
+| **Walking** into the area, or "in a vehicle" detected at home without the car connected | Never calls |
 | Both signals fire at once, events arrive twice or out of order | Still exactly **one** call |
 | You leave the area, stop monitoring, or the signal drops during the 5 s wait | Call **cancelled** |
 | Another trigger within the **cooldown** (3 min by default) | Suppressed |

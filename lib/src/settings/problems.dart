@@ -29,8 +29,8 @@ abstract final class Problems {
       'No call will be placed. GateKeeper never switches to another SIM by itself.',
     ),
     'NO_SIGNAL_ENABLED': ProblemInfo(
-      'No vehicle signal enabled',
-      'Enable Activity Recognition, Android Auto, or car Bluetooth with a car chosen.',
+      'No car signal enabled',
+      'Enable Android Auto detection, or car Bluetooth with a car chosen. Activity Recognition alone never calls.',
     ),
     'GEOFENCE_REGISTRATION_FAILED': ProblemInfo(
       'Geofence could not be registered',

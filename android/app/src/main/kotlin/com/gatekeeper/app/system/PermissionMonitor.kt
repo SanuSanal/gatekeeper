@@ -68,7 +68,8 @@ object PermissionMonitor {
         if (!foregroundLocationOk(c)) p += Problem.LOCATION_PERMISSION
         else if (!backgroundLocationOk(c)) p += Problem.BACKGROUND_LOCATION_PERMISSION
         val carBluetoothSignal = config.carBluetoothEnabled && config.carDeviceAddress != null
-        if (!config.activityRecognitionEnabled && !config.androidAutoEnabled && !carBluetoothSignal) {
+        // IN_VEHICLE alone never places a call, so Activity Recognition does not count here.
+        if (!config.androidAutoEnabled && !carBluetoothSignal) {
             p += Problem.NO_SIGNAL_ENABLED
         }
         if (config.activityRecognitionEnabled && !activityRecognitionOk(c)) p += Problem.ACTIVITY_PERMISSION
