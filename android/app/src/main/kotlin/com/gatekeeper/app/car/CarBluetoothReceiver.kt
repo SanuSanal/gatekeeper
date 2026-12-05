@@ -13,8 +13,7 @@ import com.gatekeeper.app.core.Event
  *
  * ACTION_ACL_CONNECTED / ACTION_ACL_DISCONNECTED are on Android's implicit-broadcast exception list,
  * so this manifest receiver runs even when the process is dead (BLUETOOTH_CONNECT required on 12+).
- * Being connected is a vehicle signal when EngineConfig.carBluetoothEnabled is on (works without
- * Android Auto); otherwise the connection only wakes a short decision window to check Android Auto.
+ * The chosen car's Bluetooth connection is the only signal that can place a gate call.
  */
 class CarBluetoothReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {

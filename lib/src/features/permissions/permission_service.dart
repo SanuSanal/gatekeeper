@@ -45,7 +45,7 @@ class PermissionService {
     PermissionItem(
       id: 'activity',
       title: 'Physical activity',
-      rationale: 'Lets GateKeeper tell when you are driving (IN_VEHICLE), so an arrival that Android Auto or your car '
+      rationale: "Lets GateKeeper tell when you are driving (IN_VEHICLE), so an arrival that your car's Bluetooth "
           'confirms is called without waiting. It never triggers a call on its own.',
       unavailableWithout: 'Immediate arrival calls',
       permissions: [Permission.activityRecognition],
@@ -68,11 +68,10 @@ class PermissionService {
       id: 'bluetooth',
       title: 'Nearby devices',
       rationale:
-          "Lets your car's Bluetooth connection wake GateKeeper, so Android Auto is checked when you get in the car "
+          "Lets GateKeeper see your car's Bluetooth connection, which is what calls the gate, "
           'without keeping a service running while you are parked.',
-      unavailableWithout: 'Car Bluetooth wake-up',
+      unavailableWithout: 'All gate calls',
       permissions: [Permission.bluetoothConnect],
-      optional: true,
     ),
     PermissionItem(
       id: 'battery',

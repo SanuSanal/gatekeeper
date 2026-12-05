@@ -213,12 +213,12 @@ data class SettingsMessage (
   val delaySeconds: Long,
   val cooldownMinutes: Long,
   val immediateTrigger: Boolean,
-  val androidAutoEnabled: Boolean,
   val activityRecognitionEnabled: Boolean,
-  /** Being connected to the chosen car's Bluetooth counts as a vehicle signal (only with a car chosen). */
-  val carBluetoothEnabled: Boolean,
   val testMode: Boolean,
-  /** Read-only on save: the car is chosen with selectCar/clearCar. True when a car is selected. */
+  /**
+   * Read-only on save: the car is chosen with selectCar/clearCar. Its Bluetooth connection is the only
+   * signal that can place a call. True when a car is selected.
+   */
   val carDeviceName: String? = null,
   val carDeviceAssociated: Boolean,
   val onboardingComplete: Boolean
@@ -235,14 +235,12 @@ data class SettingsMessage (
       val delaySeconds = pigeonVar_list[6] as Long
       val cooldownMinutes = pigeonVar_list[7] as Long
       val immediateTrigger = pigeonVar_list[8] as Boolean
-      val androidAutoEnabled = pigeonVar_list[9] as Boolean
-      val activityRecognitionEnabled = pigeonVar_list[10] as Boolean
-      val carBluetoothEnabled = pigeonVar_list[11] as Boolean
-      val testMode = pigeonVar_list[12] as Boolean
-      val carDeviceName = pigeonVar_list[13] as String?
-      val carDeviceAssociated = pigeonVar_list[14] as Boolean
-      val onboardingComplete = pigeonVar_list[15] as Boolean
-      return SettingsMessage(gateNumber, simSubscriptionId, simLabel, latitude, longitude, radiusMeters, delaySeconds, cooldownMinutes, immediateTrigger, androidAutoEnabled, activityRecognitionEnabled, carBluetoothEnabled, testMode, carDeviceName, carDeviceAssociated, onboardingComplete)
+      val activityRecognitionEnabled = pigeonVar_list[9] as Boolean
+      val testMode = pigeonVar_list[10] as Boolean
+      val carDeviceName = pigeonVar_list[11] as String?
+      val carDeviceAssociated = pigeonVar_list[12] as Boolean
+      val onboardingComplete = pigeonVar_list[13] as Boolean
+      return SettingsMessage(gateNumber, simSubscriptionId, simLabel, latitude, longitude, radiusMeters, delaySeconds, cooldownMinutes, immediateTrigger, activityRecognitionEnabled, testMode, carDeviceName, carDeviceAssociated, onboardingComplete)
     }
   }
   fun toList(): List<Any?> {
@@ -256,9 +254,7 @@ data class SettingsMessage (
       delaySeconds,
       cooldownMinutes,
       immediateTrigger,
-      androidAutoEnabled,
       activityRecognitionEnabled,
-      carBluetoothEnabled,
       testMode,
       carDeviceName,
       carDeviceAssociated,
@@ -273,7 +269,7 @@ data class SettingsMessage (
       return true
     }
     val other = other as SettingsMessage
-    return GateKeeperApiPigeonUtils.deepEquals(this.gateNumber, other.gateNumber) && GateKeeperApiPigeonUtils.deepEquals(this.simSubscriptionId, other.simSubscriptionId) && GateKeeperApiPigeonUtils.deepEquals(this.simLabel, other.simLabel) && GateKeeperApiPigeonUtils.deepEquals(this.latitude, other.latitude) && GateKeeperApiPigeonUtils.deepEquals(this.longitude, other.longitude) && GateKeeperApiPigeonUtils.deepEquals(this.radiusMeters, other.radiusMeters) && GateKeeperApiPigeonUtils.deepEquals(this.delaySeconds, other.delaySeconds) && GateKeeperApiPigeonUtils.deepEquals(this.cooldownMinutes, other.cooldownMinutes) && GateKeeperApiPigeonUtils.deepEquals(this.immediateTrigger, other.immediateTrigger) && GateKeeperApiPigeonUtils.deepEquals(this.androidAutoEnabled, other.androidAutoEnabled) && GateKeeperApiPigeonUtils.deepEquals(this.activityRecognitionEnabled, other.activityRecognitionEnabled) && GateKeeperApiPigeonUtils.deepEquals(this.carBluetoothEnabled, other.carBluetoothEnabled) && GateKeeperApiPigeonUtils.deepEquals(this.testMode, other.testMode) && GateKeeperApiPigeonUtils.deepEquals(this.carDeviceName, other.carDeviceName) && GateKeeperApiPigeonUtils.deepEquals(this.carDeviceAssociated, other.carDeviceAssociated) && GateKeeperApiPigeonUtils.deepEquals(this.onboardingComplete, other.onboardingComplete)
+    return GateKeeperApiPigeonUtils.deepEquals(this.gateNumber, other.gateNumber) && GateKeeperApiPigeonUtils.deepEquals(this.simSubscriptionId, other.simSubscriptionId) && GateKeeperApiPigeonUtils.deepEquals(this.simLabel, other.simLabel) && GateKeeperApiPigeonUtils.deepEquals(this.latitude, other.latitude) && GateKeeperApiPigeonUtils.deepEquals(this.longitude, other.longitude) && GateKeeperApiPigeonUtils.deepEquals(this.radiusMeters, other.radiusMeters) && GateKeeperApiPigeonUtils.deepEquals(this.delaySeconds, other.delaySeconds) && GateKeeperApiPigeonUtils.deepEquals(this.cooldownMinutes, other.cooldownMinutes) && GateKeeperApiPigeonUtils.deepEquals(this.immediateTrigger, other.immediateTrigger) && GateKeeperApiPigeonUtils.deepEquals(this.activityRecognitionEnabled, other.activityRecognitionEnabled) && GateKeeperApiPigeonUtils.deepEquals(this.testMode, other.testMode) && GateKeeperApiPigeonUtils.deepEquals(this.carDeviceName, other.carDeviceName) && GateKeeperApiPigeonUtils.deepEquals(this.carDeviceAssociated, other.carDeviceAssociated) && GateKeeperApiPigeonUtils.deepEquals(this.onboardingComplete, other.onboardingComplete)
   }
 
   override fun hashCode(): Int {
@@ -287,9 +283,7 @@ data class SettingsMessage (
     result = 31 * result + GateKeeperApiPigeonUtils.deepHash(this.delaySeconds)
     result = 31 * result + GateKeeperApiPigeonUtils.deepHash(this.cooldownMinutes)
     result = 31 * result + GateKeeperApiPigeonUtils.deepHash(this.immediateTrigger)
-    result = 31 * result + GateKeeperApiPigeonUtils.deepHash(this.androidAutoEnabled)
     result = 31 * result + GateKeeperApiPigeonUtils.deepHash(this.activityRecognitionEnabled)
-    result = 31 * result + GateKeeperApiPigeonUtils.deepHash(this.carBluetoothEnabled)
     result = 31 * result + GateKeeperApiPigeonUtils.deepHash(this.testMode)
     result = 31 * result + GateKeeperApiPigeonUtils.deepHash(this.carDeviceName)
     result = 31 * result + GateKeeperApiPigeonUtils.deepHash(this.carDeviceAssociated)
@@ -297,7 +291,7 @@ data class SettingsMessage (
     return result
   }
   override fun toString(): String {
-    return "SettingsMessage(gateNumber=$gateNumber, simSubscriptionId=$simSubscriptionId, simLabel=$simLabel, latitude=$latitude, longitude=$longitude, radiusMeters=$radiusMeters, delaySeconds=$delaySeconds, cooldownMinutes=$cooldownMinutes, immediateTrigger=$immediateTrigger, androidAutoEnabled=$androidAutoEnabled, activityRecognitionEnabled=$activityRecognitionEnabled, carBluetoothEnabled=$carBluetoothEnabled, testMode=$testMode, carDeviceName=$carDeviceName, carDeviceAssociated=$carDeviceAssociated, onboardingComplete=$onboardingComplete)"
+    return "SettingsMessage(gateNumber=$gateNumber, simSubscriptionId=$simSubscriptionId, simLabel=$simLabel, latitude=$latitude, longitude=$longitude, radiusMeters=$radiusMeters, delaySeconds=$delaySeconds, cooldownMinutes=$cooldownMinutes, immediateTrigger=$immediateTrigger, activityRecognitionEnabled=$activityRecognitionEnabled, testMode=$testMode, carDeviceName=$carDeviceName, carDeviceAssociated=$carDeviceAssociated, onboardingComplete=$onboardingComplete)"
   }
 }
 
@@ -361,9 +355,7 @@ data class StatusMessage (
   val phase: String,
   val geofence: String,
   val vehicle: String,
-  val androidAuto: String,
   val carBluetoothConnected: Boolean,
-  val androidAutoObservedAt: Long? = null,
   val lastTriggerAt: Long? = null,
   val lastTriggerSource: String? = null,
   val lastTriggerDecision: String? = null,
@@ -381,18 +373,16 @@ data class StatusMessage (
       val phase = pigeonVar_list[1] as String
       val geofence = pigeonVar_list[2] as String
       val vehicle = pigeonVar_list[3] as String
-      val androidAuto = pigeonVar_list[4] as String
-      val carBluetoothConnected = pigeonVar_list[5] as Boolean
-      val androidAutoObservedAt = pigeonVar_list[6] as Long?
-      val lastTriggerAt = pigeonVar_list[7] as Long?
-      val lastTriggerSource = pigeonVar_list[8] as String?
-      val lastTriggerDecision = pigeonVar_list[9] as String?
-      val lastCallAt = pigeonVar_list[10] as Long?
-      val lastCallOutcome = pigeonVar_list[11] as String?
-      val pendingDeadline = pigeonVar_list[12] as Long?
-      val testMode = pigeonVar_list[13] as Boolean
-      val problems = pigeonVar_list[14] as List<String>
-      return StatusMessage(monitoring, phase, geofence, vehicle, androidAuto, carBluetoothConnected, androidAutoObservedAt, lastTriggerAt, lastTriggerSource, lastTriggerDecision, lastCallAt, lastCallOutcome, pendingDeadline, testMode, problems)
+      val carBluetoothConnected = pigeonVar_list[4] as Boolean
+      val lastTriggerAt = pigeonVar_list[5] as Long?
+      val lastTriggerSource = pigeonVar_list[6] as String?
+      val lastTriggerDecision = pigeonVar_list[7] as String?
+      val lastCallAt = pigeonVar_list[8] as Long?
+      val lastCallOutcome = pigeonVar_list[9] as String?
+      val pendingDeadline = pigeonVar_list[10] as Long?
+      val testMode = pigeonVar_list[11] as Boolean
+      val problems = pigeonVar_list[12] as List<String>
+      return StatusMessage(monitoring, phase, geofence, vehicle, carBluetoothConnected, lastTriggerAt, lastTriggerSource, lastTriggerDecision, lastCallAt, lastCallOutcome, pendingDeadline, testMode, problems)
     }
   }
   fun toList(): List<Any?> {
@@ -401,9 +391,7 @@ data class StatusMessage (
       phase,
       geofence,
       vehicle,
-      androidAuto,
       carBluetoothConnected,
-      androidAutoObservedAt,
       lastTriggerAt,
       lastTriggerSource,
       lastTriggerDecision,
@@ -422,7 +410,7 @@ data class StatusMessage (
       return true
     }
     val other = other as StatusMessage
-    return GateKeeperApiPigeonUtils.deepEquals(this.monitoring, other.monitoring) && GateKeeperApiPigeonUtils.deepEquals(this.phase, other.phase) && GateKeeperApiPigeonUtils.deepEquals(this.geofence, other.geofence) && GateKeeperApiPigeonUtils.deepEquals(this.vehicle, other.vehicle) && GateKeeperApiPigeonUtils.deepEquals(this.androidAuto, other.androidAuto) && GateKeeperApiPigeonUtils.deepEquals(this.carBluetoothConnected, other.carBluetoothConnected) && GateKeeperApiPigeonUtils.deepEquals(this.androidAutoObservedAt, other.androidAutoObservedAt) && GateKeeperApiPigeonUtils.deepEquals(this.lastTriggerAt, other.lastTriggerAt) && GateKeeperApiPigeonUtils.deepEquals(this.lastTriggerSource, other.lastTriggerSource) && GateKeeperApiPigeonUtils.deepEquals(this.lastTriggerDecision, other.lastTriggerDecision) && GateKeeperApiPigeonUtils.deepEquals(this.lastCallAt, other.lastCallAt) && GateKeeperApiPigeonUtils.deepEquals(this.lastCallOutcome, other.lastCallOutcome) && GateKeeperApiPigeonUtils.deepEquals(this.pendingDeadline, other.pendingDeadline) && GateKeeperApiPigeonUtils.deepEquals(this.testMode, other.testMode) && GateKeeperApiPigeonUtils.deepEquals(this.problems, other.problems)
+    return GateKeeperApiPigeonUtils.deepEquals(this.monitoring, other.monitoring) && GateKeeperApiPigeonUtils.deepEquals(this.phase, other.phase) && GateKeeperApiPigeonUtils.deepEquals(this.geofence, other.geofence) && GateKeeperApiPigeonUtils.deepEquals(this.vehicle, other.vehicle) && GateKeeperApiPigeonUtils.deepEquals(this.carBluetoothConnected, other.carBluetoothConnected) && GateKeeperApiPigeonUtils.deepEquals(this.lastTriggerAt, other.lastTriggerAt) && GateKeeperApiPigeonUtils.deepEquals(this.lastTriggerSource, other.lastTriggerSource) && GateKeeperApiPigeonUtils.deepEquals(this.lastTriggerDecision, other.lastTriggerDecision) && GateKeeperApiPigeonUtils.deepEquals(this.lastCallAt, other.lastCallAt) && GateKeeperApiPigeonUtils.deepEquals(this.lastCallOutcome, other.lastCallOutcome) && GateKeeperApiPigeonUtils.deepEquals(this.pendingDeadline, other.pendingDeadline) && GateKeeperApiPigeonUtils.deepEquals(this.testMode, other.testMode) && GateKeeperApiPigeonUtils.deepEquals(this.problems, other.problems)
   }
 
   override fun hashCode(): Int {
@@ -431,9 +419,7 @@ data class StatusMessage (
     result = 31 * result + GateKeeperApiPigeonUtils.deepHash(this.phase)
     result = 31 * result + GateKeeperApiPigeonUtils.deepHash(this.geofence)
     result = 31 * result + GateKeeperApiPigeonUtils.deepHash(this.vehicle)
-    result = 31 * result + GateKeeperApiPigeonUtils.deepHash(this.androidAuto)
     result = 31 * result + GateKeeperApiPigeonUtils.deepHash(this.carBluetoothConnected)
-    result = 31 * result + GateKeeperApiPigeonUtils.deepHash(this.androidAutoObservedAt)
     result = 31 * result + GateKeeperApiPigeonUtils.deepHash(this.lastTriggerAt)
     result = 31 * result + GateKeeperApiPigeonUtils.deepHash(this.lastTriggerSource)
     result = 31 * result + GateKeeperApiPigeonUtils.deepHash(this.lastTriggerDecision)
@@ -445,7 +431,7 @@ data class StatusMessage (
     return result
   }
   override fun toString(): String {
-    return "StatusMessage(monitoring=$monitoring, phase=$phase, geofence=$geofence, vehicle=$vehicle, androidAuto=$androidAuto, carBluetoothConnected=$carBluetoothConnected, androidAutoObservedAt=$androidAutoObservedAt, lastTriggerAt=$lastTriggerAt, lastTriggerSource=$lastTriggerSource, lastTriggerDecision=$lastTriggerDecision, lastCallAt=$lastCallAt, lastCallOutcome=$lastCallOutcome, pendingDeadline=$pendingDeadline, testMode=$testMode, problems=$problems)"
+    return "StatusMessage(monitoring=$monitoring, phase=$phase, geofence=$geofence, vehicle=$vehicle, carBluetoothConnected=$carBluetoothConnected, lastTriggerAt=$lastTriggerAt, lastTriggerSource=$lastTriggerSource, lastTriggerDecision=$lastTriggerDecision, lastCallAt=$lastCallAt, lastCallOutcome=$lastCallOutcome, pendingDeadline=$pendingDeadline, testMode=$testMode, problems=$problems)"
   }
 }
 
@@ -852,13 +838,11 @@ interface GateKeeperHostApi {
   fun openBluetoothSettings()
   /**
    * Test mode only: injects a synthetic event ("enter", "exit", "vehicle_on", "vehicle_off",
-   * "aa_on", "aa_off", "bt_on", "bt_off"). Rejected when test mode is off.
+   * "bt_on", "bt_off"). Rejected when test mode is off.
    */
   fun simulateEvent(event: String)
   /** Normalises and validates a phone number with Android's PhoneNumberUtils. Returns null if invalid. */
   fun validatePhoneNumber(number: String): String?
-  /** Starts/stops observing Android Auto while the UI is visible. */
-  fun setUiVisible(visible: Boolean)
   fun getAppInfo(): AppInfoMessage
   /**
    * Downloads a release APK from this app's GitHub releases, verifies SHA-256 (if given), package name,
@@ -1150,24 +1134,6 @@ interface GateKeeperHostApi {
             val numberArg = args[0] as String
             val wrapped: List<Any?> = try {
               listOf(api.validatePhoneNumber(numberArg))
-            } catch (exception: Throwable) {
-              GateKeeperApiPigeonUtils.wrapError(exception)
-            }
-            reply.reply(wrapped)
-          }
-        } else {
-          channel.setMessageHandler(null)
-        }
-      }
-      run {
-        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.gatekeeper.GateKeeperHostApi.setUiVisible$separatedMessageChannelSuffix", codec)
-        if (api != null) {
-          channel.setMessageHandler { message, reply ->
-            val args = message as List<Any?>
-            val visibleArg = args[0] as Boolean
-            val wrapped: List<Any?> = try {
-              api.setUiVisible(visibleArg)
-              listOf(null)
             } catch (exception: Throwable) {
               GateKeeperApiPigeonUtils.wrapError(exception)
             }

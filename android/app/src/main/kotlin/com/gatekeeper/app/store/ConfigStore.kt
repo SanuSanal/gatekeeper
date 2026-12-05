@@ -14,9 +14,7 @@ data class AppConfig(
     val delaySeconds: Int = Limits.DELAY_DEFAULT,
     val cooldownMinutes: Int = Limits.COOLDOWN_DEFAULT,
     val immediateTrigger: Boolean = true,
-    val androidAutoEnabled: Boolean = true,
     val activityRecognitionEnabled: Boolean = true,
-    val carBluetoothEnabled: Boolean = true,
     val testMode: Boolean = false,
     val carDeviceAddress: String? = null,
     val carDeviceName: String? = null,
@@ -29,9 +27,10 @@ data class AppConfig(
         delayMs = delaySeconds * 1000L,
         cooldownMs = cooldownMinutes * 60_000L,
         immediateTriggerEnabled = immediateTrigger,
-        androidAutoEnabled = androidAutoEnabled,
         activityRecognitionEnabled = activityRecognitionEnabled,
-        carBluetoothEnabled = carBluetoothEnabled && carDeviceAddress != null,
+        // The car's Bluetooth is the only car signal: on whenever a car is chosen.
+        carBluetoothEnabled = carDeviceAddress != null,
+        radiusMeters = radiusMeters.toDouble(),
         testMode = testMode,
     )
 }
@@ -62,9 +61,7 @@ class ConfigStore(context: Context) {
         delaySeconds = prefs.getInt(K_DELAY, Limits.DELAY_DEFAULT),
         cooldownMinutes = prefs.getInt(K_COOLDOWN, Limits.COOLDOWN_DEFAULT),
         immediateTrigger = prefs.getBoolean(K_IMMEDIATE, true),
-        androidAutoEnabled = prefs.getBoolean(K_AA, true),
         activityRecognitionEnabled = prefs.getBoolean(K_AR, true),
-        carBluetoothEnabled = prefs.getBoolean(K_BT, true),
         testMode = prefs.getBoolean(K_TEST, false),
         carDeviceAddress = prefs.getString(K_CAR_ADDR, null),
         carDeviceName = prefs.getString(K_CAR_NAME, null),
@@ -85,9 +82,10 @@ class ConfigStore(context: Context) {
             putInt(K_DELAY, c.delaySeconds.coerceIn(Limits.DELAY_MIN, Limits.DELAY_MAX))
             putInt(K_COOLDOWN, c.cooldownMinutes.coerceIn(Limits.COOLDOWN_MIN, Limits.COOLDOWN_MAX))
             putBoolean(K_IMMEDIATE, c.immediateTrigger)
-            putBoolean(K_AA, c.androidAutoEnabled)
             putBoolean(K_AR, c.activityRecognitionEnabled)
-            putBoolean(K_BT, c.carBluetoothEnabled)
+            // Settings of removed switches (Android Auto, "car Bluetooth counts as driving").
+            remove(K_LEGACY_AA)
+            remove(K_LEGACY_BT)
             putBoolean(K_TEST, c.testMode)
             putOrRemove(K_CAR_ADDR, c.carDeviceAddress)
             putOrRemove(K_CAR_NAME, c.carDeviceName)
@@ -116,9 +114,9 @@ class ConfigStore(context: Context) {
         const val K_DELAY = "delay_s"
         const val K_COOLDOWN = "cooldown_min"
         const val K_IMMEDIATE = "immediate_trigger"
-        const val K_AA = "android_auto_enabled"
+        const val K_LEGACY_AA = "android_auto_enabled"
         const val K_AR = "activity_recognition_enabled"
-        const val K_BT = "car_bluetooth_enabled"
+        const val K_LEGACY_BT = "car_bluetooth_enabled"
         const val K_TEST = "test_mode"
         const val K_CAR_ADDR = "car_device_address"
         const val K_CAR_NAME = "car_device_name"

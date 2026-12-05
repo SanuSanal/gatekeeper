@@ -10,7 +10,6 @@ import android.os.Looper
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import com.gatekeeper.app.EngineRuntime
-import com.gatekeeper.app.car.CarConnectionObserver
 import com.gatekeeper.app.core.LogCategory
 import com.gatekeeper.app.system.Notifications
 
@@ -18,9 +17,9 @@ import com.gatekeeper.app.system.Notifications
  * Short-lived foreground service ("decision window", at most [WINDOW_MS] per wake).
  *
  * It is started only by events that are documented exemptions from background FGS-start
- * restrictions: geofence transitions, activity-recognition transitions and the associated
- * companion (car Bluetooth) device. While running it observes Android Auto and keeps the process
- * alive for the delayed-trigger timer and the call. Nothing runs while parked and idle.
+ * restrictions: geofence transitions, activity-recognition transitions and the car's Bluetooth
+ * connection. While running it keeps the process alive for a location check, the delayed-trigger
+ * timer and the call. Nothing runs while parked and idle.
  *
  * Type: connectedDevice (the car head unit). On Android 14+ its prerequisite is satisfied by the
  * normal CHANGE_NETWORK_STATE permission or BLUETOOTH_CONNECT.
@@ -50,10 +49,6 @@ class DecisionWindowService : Service() {
             runtime.log(LogCategory.ERROR, "Decision window could not enter foreground: ${e.javaClass.simpleName}")
             stopSelf()
             return START_NOT_STICKY
-        }
-        if (!observing) {
-            observing = true
-            CarConnectionObserver.acquire(this, OWNER)
         }
         extend(WINDOW_MS)
         return START_NOT_STICKY
@@ -93,10 +88,6 @@ class DecisionWindowService : Service() {
 
     override fun onDestroy() {
         handler.removeCallbacks(stopCheck)
-        if (observing) {
-            observing = false
-            CarConnectionObserver.release(this, OWNER)
-        }
         if (instance === this) instance = null
         super.onDestroy()
     }
@@ -104,11 +95,9 @@ class DecisionWindowService : Service() {
     companion object {
         const val WINDOW_MS = 150_000L
         private const val RELEASE_TAIL_MS = 15_000L
-        private const val OWNER = "decision_window"
 
         @Volatile
         private var instance: DecisionWindowService? = null
-        private var observing = false
 
         val running: Boolean get() = instance != null
 

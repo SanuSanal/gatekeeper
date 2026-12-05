@@ -33,7 +33,6 @@ abstract class GateKeeperPlatform {
   Future<void> openBluetoothSettings();
   Future<void> simulateEvent(String event);
   Future<String?> validatePhoneNumber(String number);
-  Future<void> setUiVisible(bool visible);
 
   Future<AppInfoMessage> getAppInfo();
 
@@ -129,7 +128,4 @@ class PigeonGateKeeperPlatform implements GateKeeperPlatform, GateKeeperFlutterA
 
   @override
   Future<String?> validatePhoneNumber(String number) => _api.validatePhoneNumber(number);
-
-  @override
-  Future<void> setUiVisible(bool visible) => _api.setUiVisible(visible);
 }

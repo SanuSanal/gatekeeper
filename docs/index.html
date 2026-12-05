@@ -312,24 +312,24 @@
       <div class="card">
         <span class="tag t-now">Immediate</span>
         <h3>Arriving by car</h3>
-        <p>You drive into the geofence while Android already knows you're in a vehicle. The gate is called the moment you cross the line.</p>
+        <p>You drive into the geofence connected to your car's Bluetooth while Android already knows you're in a vehicle. The gate is called the moment you cross the line.</p>
       </div>
       <div class="card">
         <span class="tag t-delay">After 5 s check</span>
         <h3>Leaving the spot</h3>
-        <p>You're parked inside and get into the car (its Bluetooth connects), start driving, or your phone connects to Android Auto. GateKeeper waits 5 seconds, re-checks everything, then calls.</p>
+        <p>You're parked inside and get into the car (its Bluetooth connects). GateKeeper waits 5 seconds, re-checks everything, then calls. If the geofence wrongly thinks you already left, one fresh location fix settles it.</p>
       </div>
       <div class="card">
         <span class="tag t-never">Never</span>
         <h3>Walking in</h3>
-        <p>No vehicle signal, no call. Android Auto alone outside the geofence doesn't count either, and duplicate or late events never cause a second call.</p>
+        <p>No car connection, no call. "In a vehicle" detection alone never calls, and duplicate or late events never cause a second call.</p>
       </div>
     </div>
 
     <div class="logic" style="margin-top:44px">
       <div class="chip"><b>Inside the geofence</b><span>Google Play geofencing, 100–1000 m</span></div>
       <div class="op">AND</div>
-      <div class="chip"><b>In a vehicle</b><span>Activity Recognition <code>IN_VEHICLE</code>, your car's Bluetooth, or Android Auto</span></div>
+      <div class="chip"><b>Your car connected</b><span>its Bluetooth; <code>IN_VEHICLE</code> only skips the 5 s wait</span></div>
       <div class="op">=</div>
       <div class="chip result"><b>One gate call</b><span>then a cooldown (3 min by default)</span></div>
     </div>
@@ -356,7 +356,7 @@
       <div class="feature"><div class="ico">◎</div><div><h3>The SIM you chose, or none</h3><p>On dual-SIM phones it uses exactly the SIM you picked. If that SIM is missing it doesn't call, and tells you why.</p></div></div>
       <div class="feature"><div class="ico">⟲</div><div><h3>Revalidated before dialling</h3><p>Leaving the area, stopping, losing the signal, a revoked permission or a missing SIM during the wait cancels the call.</p></div></div>
       <div class="feature"><div class="ico">⚗</div><div><h3>Test mode</h3><p>Runs the exact same logic, with a simulator for every event, and never dials. Try it before trusting it.</p></div></div>
-      <div class="feature"><div class="ico">☰</div><div><h3>Full activity log</h3><p>Every geofence crossing, vehicle change, Android Auto connection, trigger decision and call result, with timestamps, under Test &amp; diagnostics.</p></div></div>
+      <div class="feature"><div class="ico">☰</div><div><h3>Full activity log</h3><p>Every geofence crossing, vehicle change, car connection, location check, trigger decision and call result, with timestamps, under Test &amp; diagnostics.</p></div></div>
       <div class="feature"><div class="ico">✆</div><div><h3>Tap-to-call fallback</h3><p>If the phone blocks background calls, you get a notification to place the call with one tap. Nothing retries on its own.</p></div></div>
     </div>
   </div>
@@ -372,8 +372,8 @@
       </div>
       <ol>
         <li><span>Google Play services reports geofence crossings and in-vehicle changes, even with the app closed.</span></li>
-        <li><span>Connecting to your car's Bluetooth counts as getting in, with or without Android Auto. You choose your car once from your paired devices.</span></li>
-        <li><span>A short check (up to 2.5 min) looks for Android Auto, waits, re-checks and calls. Then it stops.</span></li>
+        <li><span>Connecting to your car's Bluetooth counts as getting in. You choose your car once from your paired devices.</span></li>
+        <li><span>A short check (up to 2.5 min) waits, re-checks and calls. Then it stops.</span></li>
       </ol>
     </div>
   </div>
@@ -434,7 +434,7 @@
       <ul>
         <li>In-vehicle detection needs the car moving and can take 30–90 seconds.</li>
         <li>Geofence alerts can lag by up to a couple of minutes, more in deep sleep.</li>
-        <li>Android Auto can only be checked while the app is briefly awake. Pairing your car's Bluetooth covers this.</li>
+        <li>Geofence alerts are occasionally wrong. If the car connects while the geofence says you're outside, GateKeeper checks one fresh location fix; in an underground garage that fix may fail, and then it doesn't call.</li>
         <li>Some phone makers (notably Xiaomi) block background calls unless you allow it in their settings.</li>
         <li>GateKeeper is new. Test it on your phone before relying on it. <a href="https://github.com/SanuSanal/gatekeeper/blob/main/docs/LIMITATIONS.md">All limitations →</a></li>
       </ul>

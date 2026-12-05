@@ -76,7 +76,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     body: 'GateKeeper phones your gate automatically when you drive into your parking area, '
                         'or when you get into your car while parked there.\n\n'
                         'It only calls when you are inside the parking geofence AND your phone is connected to '
-                        'Android Auto or your car’s Bluetooth. Driving detection alone never calls. '
+                        'your car’s Bluetooth. Driving detection alone never calls. '
                         'Walking in never calls. '
                         'Each arrival makes at most one call, with a cooldown.\n\n'
                         'Everything stays on this phone. No account, no tracking.',
@@ -88,7 +88,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     title: 'Almost done',
                     body: 'Next, set up the gate in Settings:\n\n'
                         '• gate phone number\n• the SIM to call from\n• your parking location and radius\n'
-                        '• optionally, choose your car’s Bluetooth\n\n'
+                        '• your car’s Bluetooth (required)\n\n'
                         'Try test mode first: it runs the same logic but never places a call.',
                     primary: FilledButton(onPressed: _finish, child: const Text('Open GateKeeper')),
                   ),

@@ -15,8 +15,6 @@ class SimulatorPanel extends StatelessWidget {
     ('exit', 'Exit geofence', Icons.logout_rounded),
     ('vehicle_on', 'In vehicle', Icons.directions_car_rounded),
     ('vehicle_off', 'Not in vehicle', Icons.directions_walk_rounded),
-    ('aa_on', 'Android Auto on', Icons.phone_android_rounded),
-    ('aa_off', 'Android Auto off', Icons.mobile_off_rounded),
     ('bt_on', 'Car BT connect', Icons.bluetooth_connected_rounded),
     ('bt_off', 'Car BT disconnect', Icons.bluetooth_disabled_rounded),
   ];

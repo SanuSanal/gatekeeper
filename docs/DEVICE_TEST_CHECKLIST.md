@@ -16,8 +16,8 @@ Record for each: device model, Android version, OEM skin, pass/fail, and the rel
 
 ## 1. Scenario B: arrive while driving (immediate)
 
-- [ ] Drive into the geofence with IN_VEHICLE detected and car Bluetooth connected (*Car Bluetooth counts as driving* on) → call at ENTER with no delay.
-- [ ] Same with Android Auto only (*Car Bluetooth counts as driving* off) → `ENTER geofence`, decision window, `Android Auto active` → call at once (`ENTER_WHILE_IN_VEHICLE`), or after 5 s (`ENTER_WITH_ANDROID_AUTO`) if IN_VEHICLE wasn't detected.
+- [ ] Drive into the geofence with IN_VEHICLE detected and car Bluetooth connected → call at ENTER with no delay (`ENTER_WHILE_IN_VEHICLE`).
+- [ ] Same without IN_VEHICLE detected → call 5 s after ENTER (`ENTER_WITH_CAR_BLUETOOTH`).
 - [ ] Note the ENTER latency relative to physically crossing the boundary.
 
 ## 2. Walk in (no call)
@@ -27,30 +27,30 @@ Record for each: device model, Android version, OEM skin, pass/fail, and the rel
 ## 3. IN_VEHICLE at home never calls
 
 - [ ] Inside the geofence, car not connected: simulate *In vehicle* in test mode (or wait for a real misfire) → log shows `IN_VEHICLE alone does not call`, no call.
-- [ ] Parked inside for more than 5 min, get in the car → the call comes from car Bluetooth or Android Auto (§4, §4b), never from `IN_VEHICLE ENTER`.
+- [ ] Parked inside for more than 5 min, get in the car → the call comes from car Bluetooth (§4), never from `IN_VEHICLE ENTER`.
 
-## 4. Scenario C: already inside, Android Auto connects
+## 4. Leaving: already inside, the car connects
 
-- [ ] Process killed (`adb shell am kill com.gatekeeper.app`), parked inside, get in the car → car Bluetooth connects → decision-window notification appears → Android Auto connects → call after 5 s.
-- [ ] Wired AA and wireless AA (if available). Note the seconds between Bluetooth and AA.
-- [ ] Opening the app while sitting in an already-connected car does **not** call.
-
-## 4b. Car Bluetooth without Android Auto
-
-- [ ] Android Auto off in Settings (or a car without it), car chosen, parked inside for more than 5 min, process killed → get in the car → `Car Bluetooth connected` → call after 5 s (`CAR_BLUETOOTH`).
+- [ ] Car chosen, parked inside for more than 5 min, process killed (`adb shell am kill com.gatekeeper.app`) → get in the car → `Car Bluetooth connected` → call after 5 s (`CAR_BLUETOOTH`).
 - [ ] Drive home connected to the car → `ENTER geofence` → call after 5 s (`ENTER_WITH_CAR_BLUETOOTH`), or at once if IN_VEHICLE is also detected.
 - [ ] Turn the car off and on again within 5 min → no second call.
 - [ ] Restart the phone while connected to the car → log shows `Car Bluetooth state cleared (phone restarted)`.
 
+## 4b. False geofence EXIT (location check)
+
+- [ ] Parked at home with the Status tab showing *Outside* (a false EXIT; in test mode use **Exit geofence**) → get in the car → log shows `Car connected while the geofence says outside: checking location`, then `Location check: at the parking spot (N m from parking, accuracy ±M m): treating as inside` → call after 5 s (`CAR_BLUETOOTH_LOCATION_CONFIRMED`).
+- [ ] Connect to the car somewhere else (e.g. at work) → `Location check: not clearly at the parking spot … no call`.
+- [ ] Underground garage or weak signal → `no location fix` or `not clearly at the parking spot` (vague fix) → no call. Note how often this happens.
+
 ## 5. Cancellation (Scenario D)
 
 - [ ] During the 5 s delay (test mode makes this easy): Stop monitoring → cancelled.
-- [ ] During the delay: unplug AA / stop the car → `vehicle signal no longer active`, cancelled (even if IN_VEHICLE is still active).
+- [ ] During the delay: stop the car (Bluetooth disconnects) → `vehicle signal no longer active`, cancelled (even if IN_VEHICLE is still active).
 - [ ] During the delay: revoke phone permission → cancelled, error shown.
 
 ## 6. Duplicates and cooldown
 
-- [ ] AA and car Bluetooth both active → exactly one call.
+- [ ] Car Bluetooth and IN_VEHICLE both active, geofence ENTER repeated → exactly one call.
 - [ ] Leave and re-enter within 3 min → second call suppressed (cooldown in log).
 - [ ] Leave, wait more than 3 min, re-enter driving → new call.
 - [ ] Gate queue: stop and go near the gate for a few minutes after the arrival call → no second call.

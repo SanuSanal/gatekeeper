@@ -6,12 +6,12 @@ GateKeeper asks for each permission in context during onboarding, and again from
 
 | Permission | Why | Without it |
 |---|---|---|
-| Precise location (`ACCESS_FINE_LOCATION`) | Set the parking spot; geofencing | No parking detection |
+| Precise location (`ACCESS_FINE_LOCATION`) | Set the parking spot; geofencing; the one-shot location check after a false geofence EXIT | No parking detection |
 | Location **"Allow all the time"** (`ACCESS_BACKGROUND_LOCATION`) | Geofence events are delivered to a closed app only with this. On Android 11+ Android opens a settings page: choose **Allow all the time** | Detection works only while the app is open (monitoring cannot start) |
 | Physical activity (`ACTIVITY_RECOGNITION`) | IN_VEHICLE transitions, which make a confirmed arrival call without the 5 s wait | Arrivals always use the 5 s delayed path |
 | Phone (`CALL_PHONE`, `READ_PHONE_STATE`) | Place the call; list SIMs; map SIM → PhoneAccount; confirm dialling | No calls or SIM selection (test mode still works) |
 | Notifications (`POST_NOTIFICATIONS`, Android 13+) | Call errors, tap-to-call fallback, decision-window notice | Problems are silent; the fallback cannot be shown |
-| Nearby devices (`BLUETOOTH_CONNECT`, Android 12+) | Receive the car Bluetooth connect broadcast | Connecting to the car is not noticed; leaving home is only caught while the app is open, and arriving only through Android Auto |
+| Nearby devices (`BLUETOOTH_CONNECT`, Android 12+) | Receive the car Bluetooth connect broadcast, the only signal that calls | No calls at all (monitoring cannot start) |
 
 ## Install-time permissions (no prompt)
 
@@ -21,7 +21,7 @@ GateKeeper asks for each permission in context during onboarding, and again from
 
 **Settings → Car Bluetooth → Choose** lists the Bluetooth devices already paired with your phone, by name, with car head units (car-audio / hands-free class) first. Pick your car; if it isn't listed, pair it in Android's Bluetooth settings first. Listing names needs the **Nearby devices** permission.
 
-GateKeeper then reacts only to that device connecting. When it connects while you're inside the geofence, GateKeeper starts a short foreground "car check". Android allows that from the background only for apps that are **exempt from battery optimisation**, so the app shows *Let your car wake GateKeeper → Allow* until the exemption is granted. (Versions 1.0.0/1.0.1 used Android's companion-device dialog instead; an association created by them still works and is removed when you change or remove the car.)
+Choosing a car is required: its Bluetooth connection is the only thing that calls the gate. GateKeeper reacts only to that device connecting. When it connects, GateKeeper starts a short foreground "car check" (and, if the geofence says you're outside, takes one location fix to rule out a false EXIT). Android allows that from the background only for apps that are **exempt from battery optimisation**, so the app shows *Let your car wake GateKeeper → Allow* until the exemption is granted. (Versions 1.0.0/1.0.1 used Android's companion-device dialog instead; an association created by them still works and is removed when you change or remove the car.)
 
 Change or remove the car from the same screen at any time.
 

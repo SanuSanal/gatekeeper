@@ -10,9 +10,7 @@ class FakePlatform implements GateKeeperPlatform {
     delaySeconds: 5,
     cooldownMinutes: 3,
     immediateTrigger: true,
-    androidAutoEnabled: true,
     activityRecognitionEnabled: true,
-    carBluetoothEnabled: true,
     testMode: false,
     carDeviceAssociated: false,
     onboardingComplete: true,
@@ -23,7 +21,6 @@ class FakePlatform implements GateKeeperPlatform {
     phase: 'STOPPED',
     geofence: 'UNKNOWN',
     vehicle: 'UNKNOWN',
-    androidAuto: 'UNKNOWN',
     carBluetoothConnected: false,
     testMode: false,
     problems: const [],
@@ -37,7 +34,6 @@ class FakePlatform implements GateKeeperPlatform {
   List<String> startProblems = const [];
   final List<String> simulated = [];
   final List<SettingsMessage> saved = [];
-  bool? uiVisible;
   final _status = StreamController<StatusMessage>.broadcast();
 
   void push(StatusMessage s) {
@@ -75,7 +71,6 @@ class FakePlatform implements GateKeeperPlatform {
       phase: 'MONITORING_OUTSIDE',
       geofence: 'OUTSIDE',
       vehicle: 'UNKNOWN',
-      androidAuto: 'UNKNOWN',
       carBluetoothConnected: false,
       testMode: settings.testMode,
       problems: const [],
@@ -90,7 +85,6 @@ class FakePlatform implements GateKeeperPlatform {
       phase: 'STOPPED',
       geofence: 'UNKNOWN',
       vehicle: 'UNKNOWN',
-      androidAuto: 'UNKNOWN',
       carBluetoothConnected: false,
       testMode: settings.testMode,
       problems: const [],
@@ -151,9 +145,6 @@ class FakePlatform implements GateKeeperPlatform {
     final n = number.replaceAll(RegExp(r'[\s\-().]'), '');
     return RegExp(r'^\+?[0-9]{3,15}$').hasMatch(n) && n != '112' ? n : null;
   }
-
-  @override
-  Future<void> setUiVisible(bool visible) async => uiVisible = visible;
 
   String versionName = '1.0.0';
   List<String> abis = const ['arm64-v8a', 'armeabi-v7a'];

@@ -53,7 +53,8 @@ void main() {
     expect(find.text('Not monitoring'), findsOneWidget);
     expect(find.text('Start monitoring'), findsOneWidget);
     expect(find.text('Parking geofence'), findsOneWidget);
-    expect(find.text('Android Auto'), findsOneWidget);
+    expect(find.text('Car Bluetooth'), findsOneWidget);
+    expect(find.text('Android Auto'), findsNothing);
   });
 
   testWidgets('starting monitoring updates status', (tester) async {
@@ -79,7 +80,6 @@ void main() {
       phase: 'PENDING_DELAYED_CALL',
       geofence: 'INSIDE',
       vehicle: 'ACTIVE',
-      androidAuto: 'INACTIVE',
       carBluetoothConnected: false,
       testMode: true,
       problems: const [],

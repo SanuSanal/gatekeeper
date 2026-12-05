@@ -190,23 +190,13 @@ class _HomeScreenState extends State<HomeScreen> {
                     active: s?.vehicle == 'ACTIVE',
                   ),
                   StateTile(
-                    icon: Icons.phone_android_rounded,
-                    label: 'Android Auto',
-                    value: Labels.androidAuto(s?.androidAuto),
-                    detail: s?.androidAutoObservedAt == null ? null : 'seen ${Labels.ago(s!.androidAutoObservedAt)}',
-                    active: s?.androidAuto == 'ACTIVE',
-                  ),
-                  StateTile(
                     icon: Icons.bluetooth_rounded,
                     label: 'Car Bluetooth',
                     value: !c.settings.carDeviceAssociated
                         ? 'Not chosen'
                         : (s?.carBluetoothConnected == true ? 'Connected' : 'Not connected'),
-                    // Connected only counts as a vehicle signal when the switch is on.
-                    detail: c.settings.carDeviceAssociated
-                        ? (c.settings.carBluetoothEnabled ? c.settings.carDeviceName : 'Not used as a signal')
-                        : null,
-                    active: c.settings.carBluetoothEnabled && s?.carBluetoothConnected == true,
+                    detail: c.settings.carDeviceAssociated ? c.settings.carDeviceName : null,
+                    active: c.settings.carDeviceAssociated && s?.carBluetoothConnected == true,
                   ),
                 ],
               ),

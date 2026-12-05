@@ -15,6 +15,8 @@ class EngineHarness(
     val errors = mutableListOf<Effect.ReportError>()
     val logs = mutableListOf<String>()
     val wakes = mutableListOf<WakeReason>()
+    /** Tokens of location fixes the engine asked for, oldest first. */
+    val locationRequests = mutableListOf<Long>()
 
     /** When true, every PlaceCall is answered with CallCompleted(INITIATED), like a successful placeCall(). */
     var autoCompleteCalls = true
@@ -54,6 +56,7 @@ class EngineHarness(
             is Effect.Log -> logs += "${effect.category}: ${effect.message}"
             is Effect.WakeWindow -> wakes += effect.reason
             Effect.ReleaseWindow -> Unit
+            is Effect.RequestLocationFix -> locationRequests += effect.token
         }
     }
 
@@ -98,7 +101,6 @@ class EngineHarness(
     fun enter() = send(Event.GeofenceTransition(now, entered = true))
     fun exit() = send(Event.GeofenceTransition(now, entered = false))
     fun inVehicle(active: Boolean) = send(Event.VehicleActivity(now, active))
-    fun androidAuto(state: SignalState) = send(Event.AndroidAutoChanged(now, state))
     fun carBluetooth(connected: Boolean) = send(Event.CarBluetoothChanged(now, connected))
 
     /** Driving the chosen car: its Bluetooth is connected and Activity Recognition reports IN_VEHICLE. */
@@ -106,6 +108,10 @@ class EngineHarness(
         carBluetooth(true)
         inVehicle(true)
     }
+    /** Answers the latest location request (null distance = no fix obtained). */
+    fun locationFix(distanceMeters: Double?, accuracyMeters: Double? = 10.0) =
+        send(Event.LocationFix(now, locationRequests.last(), distanceMeters, accuracyMeters))
+
     fun stop() = send(Event.StopMonitoring(now, "test"))
     fun prerequisites(p: Prerequisites) = send(Event.PrerequisitesChanged(now, p))
 

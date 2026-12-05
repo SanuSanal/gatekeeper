@@ -42,13 +42,12 @@ class EngineStateStore(context: Context) {
         put("activityRegisteredAt", s.activityRegisteredAt)
         put("inVehicle", s.inVehicle.name)
         put("inVehicleAt", s.inVehicleAt)
-        put("androidAuto", s.androidAuto.name)
-        put("androidAutoAt", s.androidAutoAt)
         put("carBluetoothConnected", s.carBluetoothConnected)
         put("carBluetoothAt", s.carBluetoothAt)
         put("sessionId", s.sessionId)
         put("armed", s.armed)
         s.allSignalsInactiveSince?.let { put("allSignalsInactiveSince", it) }
+        s.locationCheckToken?.let { put("locationCheckToken", it) }
         s.pending?.let {
             put("pending", JSONObject().apply {
                 put("token", it.token)
@@ -83,12 +82,12 @@ class EngineStateStore(context: Context) {
                 token = it.getLong("token"),
                 createdAt = it.getLong("createdAt"),
                 deadline = it.getLong("deadline"),
-                source = TriggerSource.valueOf(it.getString("source")),
+                source = triggerSource(it.getString("source")),
                 sessionId = it.getLong("sessionId"),
             )
         }
         val trigger = o.optJSONObject("lastTrigger")?.let {
-            TriggerRecord(it.getLong("at"), TriggerSource.valueOf(it.getString("source")), it.getString("decision"))
+            TriggerRecord(it.getLong("at"), triggerSource(it.getString("source")), it.getString("decision"))
         }
         val p = o.optJSONObject("prerequisites")
         val lastEvents = mutableMapOf<EventSource, Long>()
@@ -103,14 +102,13 @@ class EngineStateStore(context: Context) {
             activityRegisteredAt = o.optLong("activityRegisteredAt"),
             inVehicle = SignalState.valueOf(o.optString("inVehicle", "UNKNOWN")),
             inVehicleAt = o.optLong("inVehicleAt"),
-            androidAuto = SignalState.valueOf(o.optString("androidAuto", "UNKNOWN")),
-            androidAutoAt = o.optLong("androidAutoAt"),
             carBluetoothConnected = o.optBoolean("carBluetoothConnected"),
             carBluetoothAt = o.optLong("carBluetoothAt"),
             sessionId = o.optLong("sessionId"),
             armed = o.optBoolean("armed"),
             allSignalsInactiveSince = if (o.has("allSignalsInactiveSince")) o.getLong("allSignalsInactiveSince") else null,
             pending = pending,
+            locationCheckToken = if (o.has("locationCheckToken")) o.getLong("locationCheckToken") else null,
             calling = o.optBoolean("calling"),
             lastCallAt = if (o.has("lastCallAt")) o.getLong("lastCallAt") else null,
             lastCallOutcome = if (o.has("lastCallOutcome")) CallOutcome.valueOf(o.getString("lastCallOutcome")) else null,
@@ -124,6 +122,10 @@ class EngineStateStore(context: Context) {
             lastEventAt = lastEvents,
         )
     }
+
+    /** Unknown names (a source removed in a later version) map to CAR_BLUETOOTH instead of resetting all state. */
+    private fun triggerSource(name: String) =
+        runCatching { TriggerSource.valueOf(name) }.getOrDefault(TriggerSource.CAR_BLUETOOTH)
 
     private companion object {
         const val KEY = "state_v1"

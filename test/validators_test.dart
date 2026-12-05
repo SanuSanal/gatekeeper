@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gatekeeper/src/settings/problems.dart';
 import 'package:gatekeeper/src/settings/settings_model.dart';
 import 'package:gatekeeper/src/settings/validators.dart';
 import 'package:gatekeeper/src/ui/labels.dart';
@@ -58,27 +59,16 @@ void main() {
       expect(Validators.settings(s), isEmpty);
     });
 
-    test('requires at least one vehicle signal', () {
-      const s = GateSettings(androidAutoEnabled: false, activityRecognitionEnabled: false);
-      expect(Validators.settings(s), hasLength(1));
-    });
-
-    test('Activity Recognition alone is not enough: it never calls by itself', () {
-      const s = GateSettings(androidAutoEnabled: false, activityRecognitionEnabled: true);
-      expect(Validators.settings(s), hasLength(1));
-    });
-
-    test('car Bluetooth counts as a vehicle signal once a car is chosen', () {
-      const noCar = GateSettings(androidAutoEnabled: false, activityRecognitionEnabled: false);
-      expect(Validators.settings(noCar), hasLength(1), reason: 'switch on but no car chosen');
-      const withCar = GateSettings(
-        androidAutoEnabled: false,
-        activityRecognitionEnabled: false,
-        carDeviceAssociated: true,
-        carDeviceName: 'My Car',
-      );
+    test('settings save before a car is chosen (the car is picked separately)', () {
+      const noCar = GateSettings(activityRecognitionEnabled: false);
+      expect(Validators.settings(noCar), isEmpty);
+      const withCar = GateSettings(carDeviceAssociated: true, carDeviceName: 'My Car');
       expect(Validators.settings(withCar), isEmpty);
-      expect(Validators.settings(withCar.copyWith(carBluetoothEnabled: false)), hasLength(1));
+    });
+
+    test('a missing car blocks monitoring', () {
+      expect(Problems.describe('NO_SIGNAL_ENABLED').blocking, isTrue);
+      expect(Problems.describe('BLUETOOTH_PERMISSION').blocking, isTrue);
     });
 
     test('out-of-range values are reported and clamps work', () {
@@ -115,7 +105,8 @@ void main() {
 
     test('unknown enum values fall back gracefully', () {
       expect(Labels.geofence(null), 'Unknown');
-      expect(Labels.androidAuto('UNKNOWN'), 'Not observed');
+      expect(Labels.triggerSource('CAR_BLUETOOTH_LOCATION_CONFIRMED'), contains('location confirmed'));
+      expect(Labels.triggerSource('SOMETHING_NEW'), 'SOMETHING_NEW');
       expect(Labels.callOutcome('FAILED_SIM_UNAVAILABLE'), contains('SIM'));
     });
   });

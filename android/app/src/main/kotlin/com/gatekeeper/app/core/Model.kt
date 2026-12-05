@@ -27,27 +27,29 @@ enum class Phase {
 
 enum class GeofenceState { UNKNOWN, INSIDE, OUTSIDE }
 
-/** UNKNOWN means "not observed" (e.g. Android Auto while no observer is running). Treated as not active. */
+/** UNKNOWN means "not observed yet". Treated as not active. */
 enum class SignalState { UNKNOWN, ACTIVE, INACTIVE }
 
 enum class TriggerSource {
-    /** Scenario B: arrival confirmed by Android Auto / car Bluetooth while IN_VEHICLE was active. Immediate. */
+    /** Scenario B: arrival confirmed by car Bluetooth while IN_VEHICLE was active. Immediate. */
     ENTER_WHILE_IN_VEHICLE,
     /** As above but the immediate trigger is disabled: delayed path. */
     ENTER_WHILE_IN_VEHICLE_DELAYED,
-    /** ENTER while Android Auto was connected, or its first reading right after a genuine ENTER: delayed path. */
+    /** Legacy (Android Auto was removed); kept so persisted trigger records still parse. */
     ENTER_WITH_ANDROID_AUTO,
     /** ENTER while connected to the chosen car's Bluetooth: delayed path. */
     ENTER_WITH_CAR_BLUETOOTH,
-    /**
-     * Legacy: already inside, IN_VEHICLE became active. No longer produced (IN_VEHICLE alone misfires at
-     * home); kept so persisted trigger records and old log entries still parse.
-     */
+    /** Legacy: IN_VEHICLE alone once triggered; kept so persisted trigger records still parse. */
     ACTIVITY_IN_VEHICLE,
-    /** Scenario A/C: already inside, Android Auto connected. */
+    /** Legacy (Android Auto was removed); kept so persisted trigger records still parse. */
     ANDROID_AUTO,
-    /** Already inside, the phone connected to the chosen car's Bluetooth (works without Android Auto). */
+    /** Already inside, the phone connected to the chosen car's Bluetooth. */
     CAR_BLUETOOTH,
+    /**
+     * The car's Bluetooth connected while the geofence said outside, and a fresh location fix put the phone
+     * at the parking spot (the geofence EXIT was false). Delayed path.
+     */
+    CAR_BLUETOOTH_LOCATION_CONFIRMED,
 }
 
 enum class CallOutcome {
@@ -69,9 +71,9 @@ enum class ErrorReason {
     CALL_FAILED,
 }
 
-enum class LogCategory { GEOFENCE, VEHICLE, ANDROID_AUTO, BLUETOOTH, TRIGGER, CALL, SYSTEM, ERROR, TEST }
+enum class LogCategory { GEOFENCE, VEHICLE, BLUETOOTH, LOCATION, TRIGGER, CALL, SYSTEM, ERROR, TEST }
 
-enum class WakeReason { GEOFENCE_ENTER, CAR_BLUETOOTH, PENDING_TRIGGER }
+enum class WakeReason { CAR_BLUETOOTH, PENDING_TRIGGER }
 
 data class EngineConfig(
     val delayMs: Long = 5_000,
@@ -79,19 +81,16 @@ data class EngineConfig(
     /** All vehicle signals must be inactive this long before a second call is allowed in the same inside-session. */
     val rearmQuietMs: Long = 5 * 60_000,
     val immediateTriggerEnabled: Boolean = true,
-    val androidAutoEnabled: Boolean = true,
     val activityRecognitionEnabled: Boolean = true,
-    /** Being connected to the chosen car's Bluetooth counts as a vehicle signal (needs a car chosen). */
+    /** A car is chosen, so its Bluetooth connection is the car signal. Without one nothing can call. */
     val carBluetoothEnabled: Boolean = true,
+    /** Geofence radius; a location fix only counts as "at the parking spot" if it fits wholly inside it. */
+    val radiusMeters: Double = 150.0,
     val testMode: Boolean = false,
     /** Transitions arriving this soon after (re)registration are treated as state sync, not real transitions. */
     val initialSyncWindowMs: Long = 30_000,
     /** A restored pending trigger whose deadline passed longer ago than this is discarded. */
     val staleTimerGraceMs: Long = 15_000,
-    /** How long after a car-Bluetooth connect an UNKNOWN->ACTIVE Android Auto reading counts as a real connection. */
-    val bluetoothAaCorrelationMs: Long = 150_000,
-    /** How long after a genuine geofence ENTER an UNKNOWN->ACTIVE Android Auto reading counts as an arrival by car. */
-    val arrivalAaCorrelationMs: Long = 150_000,
 )
 
 data class Prerequisites(
@@ -129,7 +128,7 @@ data class TriggerRecord(
     val decision: String,
 )
 
-enum class EventSource { GEOFENCE, VEHICLE, ANDROID_AUTO, BLUETOOTH }
+enum class EventSource { GEOFENCE, VEHICLE, BLUETOOTH }
 
 data class EngineState(
     val monitoring: Boolean = false,
@@ -139,17 +138,17 @@ data class EngineState(
     val activityRegisteredAt: Long = 0,
     val inVehicle: SignalState = SignalState.UNKNOWN,
     val inVehicleAt: Long = 0,
-    val androidAuto: SignalState = SignalState.UNKNOWN,
-    val androidAutoAt: Long = 0,
     val carBluetoothConnected: Boolean = false,
     val carBluetoothAt: Long = 0,
     /** Incremented on every transition into the geofence. */
     val sessionId: Long = 0,
     /** True when the current episode may still produce a call. */
     val armed: Boolean = false,
-    /** When the last car signal (Android Auto / car Bluetooth) stopped being active (null while one is active or never seen). */
+    /** When the car's Bluetooth last disconnected (null while connected or never seen). */
     val allSignalsInactiveSince: Long? = null,
     val pending: PendingTrigger? = null,
+    /** Token of the location fix requested because the car connected while the geofence said outside. */
+    val locationCheckToken: Long? = null,
     /** Write-ahead flag: set (and persisted) before the call is placed. */
     val calling: Boolean = false,
     val lastCallAt: Long? = null,
@@ -170,20 +169,14 @@ data class EngineState(
     }
 
     /**
-     * The signals that may place a call: Android Auto or the chosen car's Bluetooth. IN_VEHICLE is not one of
-     * them: Activity Recognition reports it for a phone moved around at home, so it only speeds up an arrival
-     * that one of these already confirms.
+     * The only signal that may place a call: the chosen car's Bluetooth. IN_VEHICLE is not one: Activity
+     * Recognition reports it for a phone moved around at home, so it only speeds up an arrival the car confirms.
      */
     fun carSignalActive(config: EngineConfig): Boolean =
-        (config.androidAutoEnabled && androidAuto == SignalState.ACTIVE) ||
-            (config.carBluetoothEnabled && carBluetoothConnected)
+        config.carBluetoothEnabled && carBluetoothConnected
 
     fun inVehicleActive(config: EngineConfig): Boolean =
         config.activityRecognitionEnabled && inVehicle == SignalState.ACTIVE
-
-    /** When the current inside-session began with a real arrival (not a registration sync), else null. */
-    fun genuineArrivalAt(config: EngineConfig): Long? =
-        geofenceAt.takeIf { geofence == GeofenceState.INSIDE && it > geofenceRegisteredAt + config.initialSyncWindowMs }
 
     fun inCooldown(config: EngineConfig, now: Long): Boolean =
         lastCallAt != null && now < lastCallAt + config.cooldownMs
@@ -198,12 +191,22 @@ sealed interface Event {
     data class ActivityRegistered(override val at: Long) : Event
     data class GeofenceTransition(override val at: Long, val entered: Boolean, val simulated: Boolean = false) : Event
     data class VehicleActivity(override val at: Long, val inVehicle: Boolean, val simulated: Boolean = false) : Event
-    data class AndroidAutoChanged(override val at: Long, val state: SignalState, val simulated: Boolean = false) : Event
     data class CarBluetoothChanged(override val at: Long, val connected: Boolean, val simulated: Boolean = false) : Event
     data class TimerFired(override val at: Long, val token: Long) : Event
     data class PrerequisitesChanged(override val at: Long, val prerequisites: Prerequisites) : Event
     data class CallCompleted(override val at: Long, val outcome: CallOutcome) : Event
     data class ProcessRestored(override val at: Long) : Event
+
+    /**
+     * Answer to [Effect.RequestLocationFix]. Null distance means no fix was obtained (timeout, no permission,
+     * location off, parking spot not set); null accuracy means the fix had no accuracy estimate.
+     */
+    data class LocationFix(
+        override val at: Long,
+        val token: Long,
+        val distanceMeters: Double?,
+        val accuracyMeters: Double?,
+    ) : Event
 }
 
 sealed interface Effect {
@@ -214,6 +217,8 @@ sealed interface Effect {
     data class ReportError(val reason: ErrorReason, val detail: String) : Effect
     data class Log(val category: LogCategory, val message: String) : Effect
     data class WakeWindow(val reason: WakeReason) : Effect
+    /** Get one fresh location fix and answer with [Event.LocationFix] carrying the same token. */
+    data class RequestLocationFix(val token: Long) : Effect
     data object ReleaseWindow : Effect
 }
 

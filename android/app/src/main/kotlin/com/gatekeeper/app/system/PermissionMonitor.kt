@@ -22,16 +22,18 @@ object Problem {
     const val GATE_NUMBER_INVALID = "GATE_NUMBER_INVALID"
     const val SIM_NOT_SELECTED = "SIM_NOT_SELECTED"
     const val SIM_UNAVAILABLE = "SIM_UNAVAILABLE"
+    /** No car chosen: its Bluetooth connection is the only signal that can place a call. */
     const val NO_SIGNAL_ENABLED = "NO_SIGNAL_ENABLED"
 
     // Warnings (do not block monitoring)
     const val NOTIFICATION_PERMISSION = "NOTIFICATION_PERMISSION"
-    const val BLUETOOTH_PERMISSION = "BLUETOOTH_PERMISSION"
-    const val CAR_NOT_SELECTED = "CAR_NOT_SELECTED"
     const val CAR_WAKE_BLOCKED = "CAR_WAKE_BLOCKED"
     const val BATTERY_OPTIMIZED = "BATTERY_OPTIMIZED"
 
-    val WARNINGS = setOf(NOTIFICATION_PERMISSION, BLUETOOTH_PERMISSION, CAR_NOT_SELECTED, CAR_WAKE_BLOCKED, BATTERY_OPTIMIZED)
+    // Blocking: without it Android never tells GateKeeper the car connected (Android 12+).
+    const val BLUETOOTH_PERMISSION = "BLUETOOTH_PERMISSION"
+
+    val WARNINGS = setOf(NOTIFICATION_PERMISSION, CAR_WAKE_BLOCKED, BATTERY_OPTIMIZED)
 }
 
 object PermissionMonitor {
@@ -67,11 +69,8 @@ object PermissionMonitor {
         if (!config.hasLocation) p += Problem.LOCATION_NOT_SET
         if (!foregroundLocationOk(c)) p += Problem.LOCATION_PERMISSION
         else if (!backgroundLocationOk(c)) p += Problem.BACKGROUND_LOCATION_PERMISSION
-        val carBluetoothSignal = config.carBluetoothEnabled && config.carDeviceAddress != null
-        // IN_VEHICLE alone never places a call, so Activity Recognition does not count here.
-        if (!config.androidAutoEnabled && !carBluetoothSignal) {
-            p += Problem.NO_SIGNAL_ENABLED
-        }
+        // The car's Bluetooth is the only signal that can call (IN_VEHICLE alone never does).
+        if (config.carDeviceAddress == null) p += Problem.NO_SIGNAL_ENABLED
         if (config.activityRecognitionEnabled && !activityRecognitionOk(c)) p += Problem.ACTIVITY_PERMISSION
         if (!config.testMode) {
             if (!phoneOk(c)) p += Problem.PHONE_PERMISSION
@@ -82,9 +81,8 @@ object PermissionMonitor {
         if (!notificationsOk(c)) p += Problem.NOTIFICATION_PERMISSION
         val batteryExempt = ignoringBatteryOptimizations(c)
         var carWakeBlocked = false
-        if (config.androidAutoEnabled || config.carBluetoothEnabled) {
+        if (config.carDeviceAddress != null) {
             when {
-                config.carDeviceAddress == null -> p += Problem.CAR_NOT_SELECTED
                 !bluetoothOk(c) -> p += Problem.BLUETOOTH_PERMISSION
                 // Waking from the car's Bluetooth connection starts a short foreground service from the
                 // background, which Android only allows for exempt apps.

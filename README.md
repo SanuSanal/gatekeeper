@@ -52,29 +52,32 @@ Many gated communities and parking lots use a **call-to-open** gate: you ring a 
 GateKeeper calls only when **both** of these are true:
 
 1. you are **inside** the parking geofence (a circle around your spot, 150 m by default), **and**
-2. a **car signal** is active: your phone is connected to **Android Auto**, or to **your car's Bluetooth** (with **Car Bluetooth counts as driving** on). Either one works alone, so a car without Android Auto works too.
+2. your phone is connected to **your car's Bluetooth** (you choose the car once in Settings). Android Auto is not used.
 
-Android's activity detection (*in a vehicle*) never calls by itself, because it can report driving while you carry the phone around at home. It only lets an arrival that Android Auto or car Bluetooth confirms skip the 5 s wait.
+Android's activity detection (*in a vehicle*) never calls by itself, because it can report driving while you carry the phone around at home. It only lets an arrival that car Bluetooth confirms skip the 5 s wait.
+
+The geofence can occasionally report that you left while you are still parked. If the car connects while the geofence says you're outside, GateKeeper takes **one fresh location fix** and calls only if the whole fix (position plus its accuracy margin) lies inside the parking circle. No fix, a vague fix or a fix elsewhere means no call.
 
 | Situation | What happens |
 |---|---|
-| **Arriving** with Android Auto or car Bluetooth connected, and you're detected as driving | Calls **immediately** |
-| **Arriving** with Android Auto or car Bluetooth connected, driving not detected | Waits **5 s**, re-checks everything, then calls |
-| **Leaving:** you're parked inside and you get into the car (its Bluetooth connects, or Android Auto connects) | Waits **5 s**, re-checks everything, then calls |
+| **Arriving** with car Bluetooth connected, and you're detected as driving | Calls **immediately** |
+| **Arriving** with car Bluetooth connected, driving not detected | Waits **5 s**, re-checks everything, then calls |
+| **Leaving:** you're parked inside and you get into the car (its Bluetooth connects) | Waits **5 s**, re-checks everything, then calls |
+| **Leaving** after a false geofence EXIT: the car connects while the geofence says outside | One fresh location fix; if it's clearly at the parking spot, waits **5 s**, re-checks, then calls |
 | **Walking** into the area, or "in a vehicle" detected at home without the car connected | Never calls |
 | Both signals fire at once, events arrive twice or out of order | Still exactly **one** call |
-| You leave the area, stop monitoring, or the signal drops during the 5 s wait | Call **cancelled** |
+| You leave the area, stop monitoring, or the car disconnects during the 5 s wait | Call **cancelled** |
 | Another trigger within the **cooldown** (3 min by default) | Suppressed |
 
 Under the hood it's a deterministic, persisted state machine (`STOPPED → MONITORING_OUTSIDE → WAITING_FOR_VEHICLE_SIGNAL → PENDING_DELAYED_CALL → CALLING → COOLDOWN`). It writes "a call is being placed" to disk *before* dialling, so a crash or restart can never cause a second call. Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ### No always-on service
 
-GateKeeper doesn't keep a service running or show a permanent notification while you're parked at home, and it never polls GPS:
+GateKeeper doesn't keep a service running or show a permanent notification while you're parked at home, and it never polls GPS (it asks for a single location fix only when the car connects while the geofence says you're outside):
 
 - **Geofence** and **in-vehicle** events are delivered by Google Play services, even when the app is closed.
 - **Getting into the car** is detected through your car's **Bluetooth connection**. You choose your car once from the phone's paired Bluetooth devices.
-- Only when something relevant happens does a short check run (up to 2.5 min, with a small notification) to wait the 5 s, look at Android Auto and place the call.
+- Only when something relevant happens does a short check run (up to 2.5 min, with a small notification) to wait the 5 s and place the call.
 
 ## Features
 
@@ -82,9 +85,9 @@ GateKeeper doesn't keep a service running or show a permanent notification while
 - Exact **SIM selection** on dual-SIM phones. If the chosen SIM is missing, it does **not** call and tells you; it never silently switches SIM
 - Easy location picker: drag the map under a fixed pin, search an address, use your current location, or paste coordinates or a Google Maps link
 - Adjustable radius (100–1000 m), delay (1–30 s) and cooldown (1–30 min)
-- Toggles for Activity Recognition, car Bluetooth, Android Auto detection and the immediate arrival trigger
+- Toggles for Activity Recognition and the immediate arrival trigger
 - **Test mode** with an event simulator: same logic, never dials
-- **Activity log** (Settings → Test & diagnostics) of every geofence, vehicle, Android Auto and Bluetooth event, every trigger decision and every call attempt
+- **Activity log** (Settings → Test & diagnostics) of every geofence, vehicle, Bluetooth and location-check event, every trigger decision and every call attempt
 - **Tap-to-call fallback** if Android blocks the background call
 - **In-app updates** from GitHub Releases, verified by checksum and signing certificate
 - Material 3, light and dark theme, Android 11+
@@ -219,7 +222,8 @@ lib/                      Flutter UI, settings, validation, update checker
 android/app/src/main/kotlin/com/gatekeeper/app/
   core/                   Pure-Kotlin trigger state machine (no Android imports)
   geofence/ activity/     Play services geofencing & activity transitions
-  car/                    Android Auto (CarConnection), car Bluetooth connect/disconnect
+  car/                    car Bluetooth connect/disconnect
+  location/               one-shot location fix for the false-EXIT check
   telephony/              SIM discovery, call placement, call-state confirmation
   service/                Short "decision window" foreground service
   update/                 Verified APK download + installer hand-off
@@ -233,7 +237,7 @@ docs/                     Architecture, permissions, limitations, test checklist
 |---|---|
 | [ARCHITECTURE.md](docs/ARCHITECTURE.md) | Components, event flow, state machine rules, threading |
 | [PERMISSIONS_AND_BATTERY.md](docs/PERMISSIONS_AND_BATTERY.md) | Every permission and why; battery and OEM settings |
-| [LIMITATIONS.md](docs/LIMITATIONS.md) | Known Android limitations (Android Auto, Doze, OEM call blocking, …) |
+| [LIMITATIONS.md](docs/LIMITATIONS.md) | Known Android limitations (geofence accuracy, Doze, OEM call blocking, …) |
 | [DEVICE_TEST_CHECKLIST.md](docs/DEVICE_TEST_CHECKLIST.md) | Step-by-step real-device test plan |
 
 ## FAQ
@@ -242,9 +246,9 @@ docs/                     Architecture, permissions, limitations, test checklist
 
 **Will it call when I walk home?** No. A vehicle signal is required, and walking into the geofence never calls.
 
-**Why didn't it call when I left?** Activity detection needs the car moving and can take 30–90 s, so you may already be out of the geofence. Choose your car's Bluetooth in Settings: the call then goes out about 5 s after the phone connects to the car, with or without Android Auto. The Activity log shows why each trigger was or wasn't used.
+**Why didn't it call when I left?** Activity detection needs the car moving and can take 30–90 s, so you may already be out of the geofence. GateKeeper calls about 5 s after the phone connects to the car's Bluetooth, so make sure your car is chosen in Settings. If the geofence wrongly thought you had already left, the log shows a `Location check` line with the distance and accuracy it measured. The Activity log shows why each trigger was or wasn't used.
 
-**Will it call if I just sit in my parked car?** If the phone connects to the car's Bluetooth inside the geofence, yes, once (the same as starting to drive). It won't call again until the car has been disconnected for 5 minutes. Turn off **Car Bluetooth counts as driving** if that's a problem for you.
+**Will it call if I just sit in my parked car?** If the phone connects to the car's Bluetooth inside the geofence, yes, once (the same as starting to drive). It won't call again until the car has been disconnected for 5 minutes.
 
 **Can it call emergency numbers?** No. They are refused when saving and again before dialling.
 

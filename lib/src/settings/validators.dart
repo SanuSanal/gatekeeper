@@ -89,9 +89,8 @@ abstract final class Validators {
     if (s.cooldownMinutes < Limits.cooldownMin || s.cooldownMinutes > Limits.cooldownMax) {
       errors.add('Cooldown must be ${Limits.cooldownMin}–${Limits.cooldownMax} min');
     }
-    if (!s.androidAutoEnabled && !(s.carBluetoothEnabled && s.carDeviceAssociated)) {
-      errors.add('Enable Android Auto detection, or choose your car and turn on Car Bluetooth counts as driving');
-    }
+    // No car chosen is not a save error (the car is picked separately); it blocks starting monitoring instead
+    // (problem NO_SIGNAL_ENABLED).
     return errors;
   }
 

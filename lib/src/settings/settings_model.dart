@@ -25,9 +25,7 @@ class GateSettings {
     this.delaySeconds = Limits.delayDefault,
     this.cooldownMinutes = Limits.cooldownDefault,
     this.immediateTrigger = true,
-    this.androidAutoEnabled = true,
     this.activityRecognitionEnabled = true,
-    this.carBluetoothEnabled = true,
     this.testMode = false,
     this.carDeviceName,
     this.carDeviceAssociated = false,
@@ -43,13 +41,11 @@ class GateSettings {
   final int delaySeconds;
   final int cooldownMinutes;
   final bool immediateTrigger;
-  final bool androidAutoEnabled;
   final bool activityRecognitionEnabled;
-
-  /// Being connected to the chosen car's Bluetooth counts as a vehicle signal. Has no effect until a car is chosen.
-  final bool carBluetoothEnabled;
   final bool testMode;
   final String? carDeviceName;
+
+  /// A car is chosen. Its Bluetooth connection is the only signal that can place a gate call.
   final bool carDeviceAssociated;
   final bool onboardingComplete;
 
@@ -67,9 +63,7 @@ class GateSettings {
     int? delaySeconds,
     int? cooldownMinutes,
     bool? immediateTrigger,
-    bool? androidAutoEnabled,
     bool? activityRecognitionEnabled,
-    bool? carBluetoothEnabled,
     bool? testMode,
     bool? onboardingComplete,
   }) {
@@ -84,9 +78,7 @@ class GateSettings {
       delaySeconds: delaySeconds ?? this.delaySeconds,
       cooldownMinutes: cooldownMinutes ?? this.cooldownMinutes,
       immediateTrigger: immediateTrigger ?? this.immediateTrigger,
-      androidAutoEnabled: androidAutoEnabled ?? this.androidAutoEnabled,
       activityRecognitionEnabled: activityRecognitionEnabled ?? this.activityRecognitionEnabled,
-      carBluetoothEnabled: carBluetoothEnabled ?? this.carBluetoothEnabled,
       testMode: testMode ?? this.testMode,
       carDeviceName: carDeviceName,
       carDeviceAssociated: carDeviceAssociated,
@@ -104,9 +96,7 @@ class GateSettings {
         delaySeconds: m.delaySeconds,
         cooldownMinutes: m.cooldownMinutes,
         immediateTrigger: m.immediateTrigger,
-        androidAutoEnabled: m.androidAutoEnabled,
         activityRecognitionEnabled: m.activityRecognitionEnabled,
-        carBluetoothEnabled: m.carBluetoothEnabled,
         testMode: m.testMode,
         carDeviceName: m.carDeviceName,
         carDeviceAssociated: m.carDeviceAssociated,
@@ -123,9 +113,7 @@ class GateSettings {
         delaySeconds: delaySeconds,
         cooldownMinutes: cooldownMinutes,
         immediateTrigger: immediateTrigger,
-        androidAutoEnabled: androidAutoEnabled,
         activityRecognitionEnabled: activityRecognitionEnabled,
-        carBluetoothEnabled: carBluetoothEnabled,
         testMode: testMode,
         carDeviceName: carDeviceName,
         carDeviceAssociated: carDeviceAssociated,

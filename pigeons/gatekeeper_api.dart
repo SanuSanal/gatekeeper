@@ -23,9 +23,7 @@ class SettingsMessage {
     required this.delaySeconds,
     required this.cooldownMinutes,
     required this.immediateTrigger,
-    required this.androidAutoEnabled,
     required this.activityRecognitionEnabled,
-    required this.carBluetoothEnabled,
     required this.testMode,
     this.carDeviceName,
     required this.carDeviceAssociated,
@@ -43,14 +41,11 @@ class SettingsMessage {
   int delaySeconds;
   int cooldownMinutes;
   bool immediateTrigger;
-  bool androidAutoEnabled;
   bool activityRecognitionEnabled;
-
-  /// Being connected to the chosen car's Bluetooth counts as a vehicle signal (only with a car chosen).
-  bool carBluetoothEnabled;
   bool testMode;
 
-  /// Read-only on save: the car is chosen with selectCar/clearCar. True when a car is selected.
+  /// Read-only on save: the car is chosen with selectCar/clearCar. Its Bluetooth connection is the only
+  /// signal that can place a call. True when a car is selected.
   String? carDeviceName;
   bool carDeviceAssociated;
   bool onboardingComplete;
@@ -80,9 +75,7 @@ class StatusMessage {
     required this.phase,
     required this.geofence,
     required this.vehicle,
-    required this.androidAuto,
     required this.carBluetoothConnected,
-    this.androidAutoObservedAt,
     this.lastTriggerAt,
     this.lastTriggerSource,
     this.lastTriggerDecision,
@@ -97,9 +90,7 @@ class StatusMessage {
   String phase;
   String geofence;
   String vehicle;
-  String androidAuto;
   bool carBluetoothConnected;
-  int? androidAutoObservedAt;
   int? lastTriggerAt;
   String? lastTriggerSource;
   String? lastTriggerDecision;
@@ -230,14 +221,11 @@ abstract class GateKeeperHostApi {
   void openBluetoothSettings();
 
   /// Test mode only: injects a synthetic event ("enter", "exit", "vehicle_on", "vehicle_off",
-  /// "aa_on", "aa_off", "bt_on", "bt_off"). Rejected when test mode is off.
+  /// "bt_on", "bt_off"). Rejected when test mode is off.
   void simulateEvent(String event);
 
   /// Normalises and validates a phone number with Android's PhoneNumberUtils. Returns null if invalid.
   String? validatePhoneNumber(String number);
-
-  /// Starts/stops observing Android Auto while the UI is visible.
-  void setUiVisible(bool visible);
 
   AppInfoMessage getAppInfo();
 

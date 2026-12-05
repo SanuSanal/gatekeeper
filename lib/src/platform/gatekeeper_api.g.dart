@@ -118,9 +118,7 @@ class SettingsMessage {
     required this.delaySeconds,
     required this.cooldownMinutes,
     required this.immediateTrigger,
-    required this.androidAutoEnabled,
     required this.activityRecognitionEnabled,
-    required this.carBluetoothEnabled,
     required this.testMode,
     this.carDeviceName,
     required this.carDeviceAssociated,
@@ -146,16 +144,12 @@ class SettingsMessage {
 
   bool immediateTrigger;
 
-  bool androidAutoEnabled;
-
   bool activityRecognitionEnabled;
-
-  /// Being connected to the chosen car's Bluetooth counts as a vehicle signal (only with a car chosen).
-  bool carBluetoothEnabled;
 
   bool testMode;
 
-  /// Read-only on save: the car is chosen with selectCar/clearCar. True when a car is selected.
+  /// Read-only on save: the car is chosen with selectCar/clearCar. Its Bluetooth connection is the only
+  /// signal that can place a call. True when a car is selected.
   String? carDeviceName;
 
   bool carDeviceAssociated;
@@ -173,9 +167,7 @@ class SettingsMessage {
       delaySeconds,
       cooldownMinutes,
       immediateTrigger,
-      androidAutoEnabled,
       activityRecognitionEnabled,
-      carBluetoothEnabled,
       testMode,
       carDeviceName,
       carDeviceAssociated,
@@ -198,13 +190,11 @@ class SettingsMessage {
       delaySeconds: result[6]! as int,
       cooldownMinutes: result[7]! as int,
       immediateTrigger: result[8]! as bool,
-      androidAutoEnabled: result[9]! as bool,
-      activityRecognitionEnabled: result[10]! as bool,
-      carBluetoothEnabled: result[11]! as bool,
-      testMode: result[12]! as bool,
-      carDeviceName: result[13] as String?,
-      carDeviceAssociated: result[14]! as bool,
-      onboardingComplete: result[15]! as bool,
+      activityRecognitionEnabled: result[9]! as bool,
+      testMode: result[10]! as bool,
+      carDeviceName: result[11] as String?,
+      carDeviceAssociated: result[12]! as bool,
+      onboardingComplete: result[13]! as bool,
     );
   }
 
@@ -217,7 +207,7 @@ class SettingsMessage {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(gateNumber, other.gateNumber) && _deepEquals(simSubscriptionId, other.simSubscriptionId) && _deepEquals(simLabel, other.simLabel) && _deepEquals(latitude, other.latitude) && _deepEquals(longitude, other.longitude) && _deepEquals(radiusMeters, other.radiusMeters) && _deepEquals(delaySeconds, other.delaySeconds) && _deepEquals(cooldownMinutes, other.cooldownMinutes) && _deepEquals(immediateTrigger, other.immediateTrigger) && _deepEquals(androidAutoEnabled, other.androidAutoEnabled) && _deepEquals(activityRecognitionEnabled, other.activityRecognitionEnabled) && _deepEquals(carBluetoothEnabled, other.carBluetoothEnabled) && _deepEquals(testMode, other.testMode) && _deepEquals(carDeviceName, other.carDeviceName) && _deepEquals(carDeviceAssociated, other.carDeviceAssociated) && _deepEquals(onboardingComplete, other.onboardingComplete);
+    return _deepEquals(gateNumber, other.gateNumber) && _deepEquals(simSubscriptionId, other.simSubscriptionId) && _deepEquals(simLabel, other.simLabel) && _deepEquals(latitude, other.latitude) && _deepEquals(longitude, other.longitude) && _deepEquals(radiusMeters, other.radiusMeters) && _deepEquals(delaySeconds, other.delaySeconds) && _deepEquals(cooldownMinutes, other.cooldownMinutes) && _deepEquals(immediateTrigger, other.immediateTrigger) && _deepEquals(activityRecognitionEnabled, other.activityRecognitionEnabled) && _deepEquals(testMode, other.testMode) && _deepEquals(carDeviceName, other.carDeviceName) && _deepEquals(carDeviceAssociated, other.carDeviceAssociated) && _deepEquals(onboardingComplete, other.onboardingComplete);
   }
 
   @override
@@ -226,7 +216,7 @@ class SettingsMessage {
 
   @override
   String toString() {
-    return 'SettingsMessage(gateNumber: $gateNumber, simSubscriptionId: $simSubscriptionId, simLabel: $simLabel, latitude: $latitude, longitude: $longitude, radiusMeters: $radiusMeters, delaySeconds: $delaySeconds, cooldownMinutes: $cooldownMinutes, immediateTrigger: $immediateTrigger, androidAutoEnabled: $androidAutoEnabled, activityRecognitionEnabled: $activityRecognitionEnabled, carBluetoothEnabled: $carBluetoothEnabled, testMode: $testMode, carDeviceName: $carDeviceName, carDeviceAssociated: $carDeviceAssociated, onboardingComplete: $onboardingComplete)';
+    return 'SettingsMessage(gateNumber: $gateNumber, simSubscriptionId: $simSubscriptionId, simLabel: $simLabel, latitude: $latitude, longitude: $longitude, radiusMeters: $radiusMeters, delaySeconds: $delaySeconds, cooldownMinutes: $cooldownMinutes, immediateTrigger: $immediateTrigger, activityRecognitionEnabled: $activityRecognitionEnabled, testMode: $testMode, carDeviceName: $carDeviceName, carDeviceAssociated: $carDeviceAssociated, onboardingComplete: $onboardingComplete)';
   }
 }
 
@@ -302,9 +292,7 @@ class StatusMessage {
     required this.phase,
     required this.geofence,
     required this.vehicle,
-    required this.androidAuto,
     required this.carBluetoothConnected,
-    this.androidAutoObservedAt,
     this.lastTriggerAt,
     this.lastTriggerSource,
     this.lastTriggerDecision,
@@ -323,11 +311,7 @@ class StatusMessage {
 
   String vehicle;
 
-  String androidAuto;
-
   bool carBluetoothConnected;
-
-  int? androidAutoObservedAt;
 
   int? lastTriggerAt;
 
@@ -352,9 +336,7 @@ class StatusMessage {
       phase,
       geofence,
       vehicle,
-      androidAuto,
       carBluetoothConnected,
-      androidAutoObservedAt,
       lastTriggerAt,
       lastTriggerSource,
       lastTriggerDecision,
@@ -376,17 +358,15 @@ class StatusMessage {
       phase: result[1]! as String,
       geofence: result[2]! as String,
       vehicle: result[3]! as String,
-      androidAuto: result[4]! as String,
-      carBluetoothConnected: result[5]! as bool,
-      androidAutoObservedAt: result[6] as int?,
-      lastTriggerAt: result[7] as int?,
-      lastTriggerSource: result[8] as String?,
-      lastTriggerDecision: result[9] as String?,
-      lastCallAt: result[10] as int?,
-      lastCallOutcome: result[11] as String?,
-      pendingDeadline: result[12] as int?,
-      testMode: result[13]! as bool,
-      problems: (result[14]! as List<Object?>).cast<String>(),
+      carBluetoothConnected: result[4]! as bool,
+      lastTriggerAt: result[5] as int?,
+      lastTriggerSource: result[6] as String?,
+      lastTriggerDecision: result[7] as String?,
+      lastCallAt: result[8] as int?,
+      lastCallOutcome: result[9] as String?,
+      pendingDeadline: result[10] as int?,
+      testMode: result[11]! as bool,
+      problems: (result[12]! as List<Object?>).cast<String>(),
     );
   }
 
@@ -399,7 +379,7 @@ class StatusMessage {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(monitoring, other.monitoring) && _deepEquals(phase, other.phase) && _deepEquals(geofence, other.geofence) && _deepEquals(vehicle, other.vehicle) && _deepEquals(androidAuto, other.androidAuto) && _deepEquals(carBluetoothConnected, other.carBluetoothConnected) && _deepEquals(androidAutoObservedAt, other.androidAutoObservedAt) && _deepEquals(lastTriggerAt, other.lastTriggerAt) && _deepEquals(lastTriggerSource, other.lastTriggerSource) && _deepEquals(lastTriggerDecision, other.lastTriggerDecision) && _deepEquals(lastCallAt, other.lastCallAt) && _deepEquals(lastCallOutcome, other.lastCallOutcome) && _deepEquals(pendingDeadline, other.pendingDeadline) && _deepEquals(testMode, other.testMode) && _deepEquals(problems, other.problems);
+    return _deepEquals(monitoring, other.monitoring) && _deepEquals(phase, other.phase) && _deepEquals(geofence, other.geofence) && _deepEquals(vehicle, other.vehicle) && _deepEquals(carBluetoothConnected, other.carBluetoothConnected) && _deepEquals(lastTriggerAt, other.lastTriggerAt) && _deepEquals(lastTriggerSource, other.lastTriggerSource) && _deepEquals(lastTriggerDecision, other.lastTriggerDecision) && _deepEquals(lastCallAt, other.lastCallAt) && _deepEquals(lastCallOutcome, other.lastCallOutcome) && _deepEquals(pendingDeadline, other.pendingDeadline) && _deepEquals(testMode, other.testMode) && _deepEquals(problems, other.problems);
   }
 
   @override
@@ -408,7 +388,7 @@ class StatusMessage {
 
   @override
   String toString() {
-    return 'StatusMessage(monitoring: $monitoring, phase: $phase, geofence: $geofence, vehicle: $vehicle, androidAuto: $androidAuto, carBluetoothConnected: $carBluetoothConnected, androidAutoObservedAt: $androidAutoObservedAt, lastTriggerAt: $lastTriggerAt, lastTriggerSource: $lastTriggerSource, lastTriggerDecision: $lastTriggerDecision, lastCallAt: $lastCallAt, lastCallOutcome: $lastCallOutcome, pendingDeadline: $pendingDeadline, testMode: $testMode, problems: $problems)';
+    return 'StatusMessage(monitoring: $monitoring, phase: $phase, geofence: $geofence, vehicle: $vehicle, carBluetoothConnected: $carBluetoothConnected, lastTriggerAt: $lastTriggerAt, lastTriggerSource: $lastTriggerSource, lastTriggerDecision: $lastTriggerDecision, lastCallAt: $lastCallAt, lastCallOutcome: $lastCallOutcome, pendingDeadline: $pendingDeadline, testMode: $testMode, problems: $problems)';
   }
 }
 
@@ -1108,7 +1088,7 @@ class GateKeeperHostApi {
   }
 
   /// Test mode only: injects a synthetic event ("enter", "exit", "vehicle_on", "vehicle_off",
-  /// "aa_on", "aa_off", "bt_on", "bt_off"). Rejected when test mode is off.
+  /// "bt_on", "bt_off"). Rejected when test mode is off.
   Future<void> simulateEvent(String event) async {
     final pigeonVar_channelName = 'dev.flutter.pigeon.gatekeeper.GateKeeperHostApi.simulateEvent$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
@@ -1143,24 +1123,6 @@ class GateKeeperHostApi {
     )
     ;
     return pigeonVar_replyValue as String?;
-  }
-
-  /// Starts/stops observing Android Auto while the UI is visible.
-  Future<void> setUiVisible(bool visible) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.gatekeeper.GateKeeperHostApi.setUiVisible$pigeonVar_messageChannelSuffix';
-    final pigeonVar_channel = BasicMessageChannel<Object?>(
-      pigeonVar_channelName,
-      pigeonChannelCodec,
-      binaryMessenger: pigeonVar_binaryMessenger,
-    );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[visible]);
-    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
-    _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: true,
-    )
-    ;
   }
 
   Future<AppInfoMessage> getAppInfo() async {

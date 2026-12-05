@@ -65,7 +65,8 @@ class DeviceIntegrationTest {
             armed = false,
             calling = true,
             lastCallAt = 123L,
-            pending = PendingTrigger(4, 10, 15, TriggerSource.ANDROID_AUTO, 7),
+            pending = PendingTrigger(4, 10, 15, TriggerSource.CAR_BLUETOOTH_LOCATION_CONFIRMED, 7),
+            locationCheckToken = 12L,
             lastEventAt = mapOf(EventSource.GEOFENCE to 99L),
         )
         assertTrue(store.save(state))
@@ -102,9 +103,10 @@ class DeviceIntegrationTest {
     @Test
     fun permissionStatusIsReported() {
         assertTrue(PermissionMonitor.backgroundLocationOk(context))
-        val problems = PermissionMonitor.problems(context, AppConfig(), SimRepository(context), carAssociated = false)
+        val problems = PermissionMonitor.problems(context, AppConfig(), SimRepository(context), carCompanionAssociated = false)
         assertTrue(Problem.LOCATION_NOT_SET in problems)
         assertTrue(Problem.GATE_NUMBER_INVALID in problems)
+        assertTrue("no car chosen blocks monitoring", Problem.NO_SIGNAL_ENABLED in problems)
         assertFalse(Problem.LOCATION_PERMISSION in problems)
     }
 

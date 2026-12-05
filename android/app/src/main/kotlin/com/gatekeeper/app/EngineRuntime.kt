@@ -14,6 +14,7 @@ import com.gatekeeper.app.core.Event
 import com.gatekeeper.app.core.LogCategory
 import com.gatekeeper.app.core.TriggerEngine
 import com.gatekeeper.app.geofence.GeofenceManager
+import com.gatekeeper.app.location.LocationChecker
 import com.gatekeeper.app.service.DecisionWindowService
 import com.gatekeeper.app.store.AppConfig
 import com.gatekeeper.app.store.ConfigStore
@@ -64,6 +65,7 @@ class EngineRuntime private constructor(context: Context) {
     private val geofences = GeofenceManager(app)
     private val activities = ActivityTransitionManager(app)
     private val callWatcher = CallStateWatcher(app)
+    private val locationChecker = LocationChecker(app)
 
     @Volatile
     var state: EngineState = stateStore.load()
@@ -93,8 +95,8 @@ class EngineRuntime private constructor(context: Context) {
     }
 
     private fun needsReconcile(e: Event) = state.monitoring && when (e) {
-        is Event.GeofenceTransition, is Event.VehicleActivity, is Event.AndroidAutoChanged,
-        is Event.CarBluetoothChanged, is Event.TimerFired -> true
+        is Event.GeofenceTransition, is Event.VehicleActivity, is Event.CarBluetoothChanged,
+        is Event.TimerFired, is Event.LocationFix -> true
         else -> false
     }
 
@@ -158,6 +160,19 @@ class EngineRuntime private constructor(context: Context) {
                 }
             }
             Effect.ReleaseWindow -> DecisionWindowService.release()
+            is Effect.RequestLocationFix -> requestLocationFix(effect.token, config)
+        }
+    }
+
+    private fun requestLocationFix(token: Long, config: AppConfig) {
+        scope.launch {
+            val fix = try {
+                locationChecker.distanceToParking(config)
+            } catch (e: Exception) {
+                log(LogCategory.ERROR, "Location check failed: ${e.javaClass.simpleName}: ${e.message}")
+                null
+            }
+            dispatch(Event.LocationFix(now(), token, fix?.distanceMeters, fix?.accuracyMeters))
         }
     }
 

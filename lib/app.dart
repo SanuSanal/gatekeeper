@@ -39,7 +39,6 @@ class _GateKeeperAppState extends State<GateKeeperApp> with WidgetsBindingObserv
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     widget.controller.load();
-    widget.controller.platform.setUiVisible(true);
     widget.updates.init().then((_) => widget.updates.maybeAutoCheck());
   }
 
@@ -54,12 +53,8 @@ class _GateKeeperAppState extends State<GateKeeperApp> with WidgetsBindingObserv
     final c = widget.controller;
     switch (state) {
       case AppLifecycleState.resumed:
-        c.platform.setUiVisible(true);
         c.refresh();
         widget.updates.maybeAutoCheck();
-      case AppLifecycleState.paused:
-      case AppLifecycleState.detached:
-        c.platform.setUiVisible(false);
       default:
         break;
     }

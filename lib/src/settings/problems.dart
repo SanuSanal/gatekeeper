@@ -29,8 +29,8 @@ abstract final class Problems {
       'No call will be placed. GateKeeper never switches to another SIM by itself.',
     ),
     'NO_SIGNAL_ENABLED': ProblemInfo(
-      'No car signal enabled',
-      'Enable Android Auto detection, or car Bluetooth with a car chosen. Activity Recognition alone never calls.',
+      'Car not chosen',
+      'Choose your car: connecting to its Bluetooth is what calls the gate. Activity Recognition alone never calls.',
     ),
     'GEOFENCE_REGISTRATION_FAILED': ProblemInfo(
       'Geofence could not be registered',
@@ -43,17 +43,11 @@ abstract final class Problems {
     ),
     'BLUETOOTH_PERMISSION': ProblemInfo(
       'Nearby devices permission missing',
-      'Connecting to your car cannot wake GateKeeper.',
-      blocking: false,
-    ),
-    'CAR_NOT_SELECTED': ProblemInfo(
-      'Car Bluetooth not chosen',
-      'Choose your car so connecting to it can trigger the gate call, with or without Android Auto.',
-      blocking: false,
+      'GateKeeper cannot tell when your car connects, so no call can be placed.',
     ),
     'CAR_WAKE_BLOCKED': ProblemInfo(
       'Car can’t wake GateKeeper yet',
-      'Turn off battery optimisation for GateKeeper so connecting to your car can start the car check.',
+      'Turn off battery optimisation for GateKeeper so connecting to your car can start the gate check.',
       blocking: false,
     ),
     'BATTERY_OPTIMIZED': ProblemInfo(

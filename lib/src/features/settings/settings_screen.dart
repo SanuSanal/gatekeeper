@@ -308,31 +308,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
             SwitchListTile(
               secondary: const Icon(Icons.flash_on_rounded),
               title: const Text('Call immediately when arriving by car'),
-              subtitle: const Text('Skip the wait when Android Auto or car Bluetooth confirms the arrival and you are detected as driving'),
+              subtitle: const Text("Skip the wait when your car's Bluetooth confirms the arrival and you are detected as driving"),
               value: s.immediateTrigger,
               onChanged: (v) => _save(s.copyWith(immediateTrigger: v)),
             ),
             SwitchListTile(
               secondary: const Icon(Icons.directions_car_outlined),
               title: const Text('Activity Recognition (in vehicle)'),
-              subtitle: const Text('Only speeds up arrivals. It never calls by itself: Android Auto or car Bluetooth must confirm'),
+              subtitle: const Text("Only speeds up arrivals. It never calls by itself: your car's Bluetooth must confirm"),
               value: s.activityRecognitionEnabled,
               onChanged: (v) => _save(s.copyWith(activityRecognitionEnabled: v)),
-            ),
-            SwitchListTile(
-              secondary: const Icon(Icons.phone_android_rounded),
-              title: const Text('Android Auto detection'),
-              subtitle: const Text('Android Auto connection alone never counts as driving outside the geofence'),
-              value: s.androidAutoEnabled,
-              onChanged: (v) => _save(s.copyWith(androidAutoEnabled: v)),
             ),
             ListTile(
               leading: Icon(s.carDeviceAssociated ? Icons.directions_car_rounded : Icons.bluetooth_rounded),
               title: Text(s.carDeviceAssociated ? (s.carDeviceName ?? 'Car') : 'Car Bluetooth'),
               subtitle: Text(
                 s.carDeviceAssociated
-                    ? 'GateKeeper reacts when the phone connects to this car'
-                    : 'Choose your car from your paired Bluetooth devices (no always-on service)',
+                    ? 'Connecting to this car in the parking area calls the gate'
+                    : 'Required: choose your car from your paired Bluetooth devices (no always-on service)',
               ),
               onTap: _chooseCar,
               trailing: s.carDeviceAssociated
@@ -348,17 +341,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ],
                     )
                   : FilledButton.tonal(onPressed: _chooseCar, child: const Text('Choose')),
-            ),
-            SwitchListTile(
-              secondary: const Icon(Icons.bluetooth_connected_rounded),
-              title: const Text('Car Bluetooth counts as driving'),
-              subtitle: Text(
-                s.carDeviceAssociated
-                    ? 'Connecting to your car inside the parking area triggers the call, even without Android Auto'
-                    : 'Choose your car above to use this',
-              ),
-              value: s.carBluetoothEnabled,
-              onChanged: (v) => _save(s.copyWith(carBluetoothEnabled: v)),
             ),
             if (c.status?.problems.contains('CAR_WAKE_BLOCKED') ?? false)
               ListTile(

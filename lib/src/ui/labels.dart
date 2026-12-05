@@ -24,13 +24,6 @@ abstract final class Labels {
         _ => 'Unknown',
       };
 
-  static String androidAuto(String? a) => switch (a) {
-        'ACTIVE' => 'Connected',
-        'INACTIVE' => 'Not connected',
-        'DISABLED' => 'Detection off',
-        _ => 'Not observed',
-      };
-
   static String triggerSource(String? s) => switch (s) {
         'ENTER_WHILE_IN_VEHICLE' => 'Arrived while driving',
         'ENTER_WHILE_IN_VEHICLE_DELAYED' => 'Arrived while driving (delayed)',
@@ -39,6 +32,7 @@ abstract final class Labels {
         'ACTIVITY_IN_VEHICLE' => 'In vehicle inside parking',
         'ANDROID_AUTO' => 'Android Auto connected inside parking',
         'CAR_BLUETOOTH' => 'Car Bluetooth connected inside parking',
+        'CAR_BLUETOOTH_LOCATION_CONFIRMED' => 'Car Bluetooth connected, location confirmed parking',
         _ => s ?? '—',
       };
 

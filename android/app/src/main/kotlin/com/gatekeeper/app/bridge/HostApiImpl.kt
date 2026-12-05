@@ -4,10 +4,8 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Intent
 import com.gatekeeper.app.EngineRuntime
-import com.gatekeeper.app.car.CarConnectionObserver
 import com.gatekeeper.app.core.Event
 import com.gatekeeper.app.core.LogCategory
-import com.gatekeeper.app.core.SignalState
 import com.gatekeeper.app.store.AppConfig
 import com.gatekeeper.app.store.Limits
 import com.gatekeeper.app.system.PermissionMonitor
@@ -39,7 +37,6 @@ class HostApiImpl(
 
     fun detach() {
         runtime.removeListener(statusListener)
-        setUiVisible(false)
     }
 
     private fun pushStatus() {
@@ -60,9 +57,7 @@ class HostApiImpl(
             delaySeconds = c.delaySeconds.toLong(),
             cooldownMinutes = c.cooldownMinutes.toLong(),
             immediateTrigger = c.immediateTrigger,
-            androidAutoEnabled = c.androidAutoEnabled,
             activityRecognitionEnabled = c.activityRecognitionEnabled,
-            carBluetoothEnabled = c.carBluetoothEnabled,
             testMode = c.testMode,
             carDeviceName = c.carDeviceName,
             carDeviceAssociated = c.carDeviceAddress != null,
@@ -98,9 +93,7 @@ class HostApiImpl(
                 delaySeconds = settings.delaySeconds.toInt(),
                 cooldownMinutes = settings.cooldownMinutes.toInt(),
                 immediateTrigger = settings.immediateTrigger,
-                androidAutoEnabled = settings.androidAutoEnabled,
                 activityRecognitionEnabled = settings.activityRecognitionEnabled,
-                carBluetoothEnabled = settings.carBluetoothEnabled,
                 testMode = settings.testMode,
                 onboardingComplete = settings.onboardingComplete,
             )
@@ -135,9 +128,7 @@ class HostApiImpl(
             phase = s.phase(engineConfig, now).name,
             geofence = s.geofence.name,
             vehicle = if (config.activityRecognitionEnabled) s.inVehicle.name else "DISABLED",
-            androidAuto = if (config.androidAutoEnabled) s.androidAuto.name else "DISABLED",
             carBluetoothConnected = s.carBluetoothConnected,
-            androidAutoObservedAt = CarConnectionObserver.lastObservedAt,
             lastTriggerAt = s.lastTrigger?.at,
             lastTriggerSource = s.lastTrigger?.source?.name,
             lastTriggerDecision = s.lastTrigger?.decision,
@@ -301,21 +292,11 @@ class HostApiImpl(
             "exit" -> Event.GeofenceTransition(now, entered = false, simulated = true)
             "vehicle_on" -> Event.VehicleActivity(now, inVehicle = true, simulated = true)
             "vehicle_off" -> Event.VehicleActivity(now, inVehicle = false, simulated = true)
-            "aa_on" -> Event.AndroidAutoChanged(now, SignalState.ACTIVE, simulated = true)
-            "aa_off" -> Event.AndroidAutoChanged(now, SignalState.INACTIVE, simulated = true)
             "bt_on" -> Event.CarBluetoothChanged(now, connected = true, simulated = true)
             "bt_off" -> Event.CarBluetoothChanged(now, connected = false, simulated = true)
             else -> throw FlutterError("invalid", "Unknown simulated event '$event'", null)
         }
         runtime.dispatch(e)
-    }
-
-    override fun setUiVisible(visible: Boolean) {
-        if (!runtime.configStore.load().androidAutoEnabled) {
-            CarConnectionObserver.release(activity, UI_OWNER)
-            return
-        }
-        if (visible) CarConnectionObserver.acquire(activity, UI_OWNER) else CarConnectionObserver.release(activity, UI_OWNER)
     }
 
     // ---- updates --------------------------------------------------------------------------------
@@ -347,8 +328,4 @@ class HostApiImpl(
     }
 
     override fun openInstallPermissionSettings() = updates.openInstallPermissionSettings(activity)
-
-    companion object {
-        private const val UI_OWNER = "ui"
-    }
 }
