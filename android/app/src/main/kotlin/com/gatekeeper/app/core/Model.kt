@@ -31,13 +31,13 @@ enum class GeofenceState { UNKNOWN, INSIDE, OUTSIDE }
 enum class SignalState { UNKNOWN, ACTIVE, INACTIVE }
 
 enum class TriggerSource {
-    /** Scenario B: arrival confirmed by car Bluetooth while IN_VEHICLE was active. Immediate. */
+    /** Legacy: IN_VEHICLE once made an arrival immediate; kept so persisted trigger records still parse. */
     ENTER_WHILE_IN_VEHICLE,
-    /** As above but the immediate trigger is disabled: delayed path. */
+    /** Legacy, as above with the immediate trigger off; kept so persisted trigger records still parse. */
     ENTER_WHILE_IN_VEHICLE_DELAYED,
     /** Legacy (Android Auto was removed); kept so persisted trigger records still parse. */
     ENTER_WITH_ANDROID_AUTO,
-    /** ENTER while connected to the chosen car's Bluetooth: delayed path. */
+    /** Scenario B: ENTER while connected to the chosen car's Bluetooth. Immediate, or delayed if that is turned off. */
     ENTER_WITH_CAR_BLUETOOTH,
     /** Legacy: IN_VEHICLE alone once triggered; kept so persisted trigger records still parse. */
     ACTIVITY_IN_VEHICLE,

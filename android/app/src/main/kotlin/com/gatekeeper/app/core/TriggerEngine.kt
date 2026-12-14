@@ -190,15 +190,14 @@ object TriggerEngine {
         }
 
         /**
-         * An arrival that car Bluetooth confirms. Being IN_VEHICLE as well lets it call at once; otherwise it takes
-         * the delayed, revalidated path.
+         * A genuine ENTER while connected to the car calls at once. IN_VEHICLE plays no part: Activity Recognition
+         * rarely reports it in time. With the immediate trigger turned off it takes the delayed, revalidated path.
          */
         private fun confirmArrival(source: TriggerSource) {
             s = s.copy(allSignalsInactiveSince = null)
             when {
                 s.pending != null -> log(LogCategory.TRIGGER, "$source merged into pending trigger")
-                s.inVehicleActive(config) && config.immediateTriggerEnabled -> attemptCall(TriggerSource.ENTER_WHILE_IN_VEHICLE)
-                s.inVehicleActive(config) -> scheduleDelayed(TriggerSource.ENTER_WHILE_IN_VEHICLE_DELAYED)
+                config.immediateTriggerEnabled -> attemptCall(source)
                 else -> scheduleDelayed(source)
             }
         }
@@ -217,7 +216,7 @@ object TriggerEngine {
             s = s.copy(inVehicle = next, inVehicleAt = e.at)
             log(LogCategory.VEHICLE, "IN_VEHICLE ${if (e.inVehicle) "ENTER" else "EXIT"}$tag")
             // IN_VEHICLE never schedules a call by itself: Activity Recognition reports it for a phone carried
-            // around at home. It is only read when car Bluetooth confirms an arrival.
+            // around at home. It is only logged.
             if (e.inVehicle && config.activityRecognitionEnabled && s.monitoring && s.geofence == GeofenceState.INSIDE) {
                 log(LogCategory.VEHICLE, "IN_VEHICLE alone does not call: waiting for car Bluetooth")
             }

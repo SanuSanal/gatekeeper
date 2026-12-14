@@ -45,9 +45,9 @@ class PermissionService {
     PermissionItem(
       id: 'activity',
       title: 'Physical activity',
-      rationale: "Lets GateKeeper tell when you are driving (IN_VEHICLE), so an arrival that your car's Bluetooth "
-          'confirms is called without waiting. It never triggers a call on its own.',
-      unavailableWithout: 'Immediate arrival calls',
+      rationale: 'Lets GateKeeper note in the activity log when you are driving (IN_VEHICLE). '
+          'Optional: calls never depend on it.',
+      unavailableWithout: 'Driving entries in the activity log',
       permissions: [Permission.activityRecognition],
     ),
     PermissionItem(

@@ -308,14 +308,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
             SwitchListTile(
               secondary: const Icon(Icons.flash_on_rounded),
               title: const Text('Call immediately when arriving by car'),
-              subtitle: const Text("Skip the wait when your car's Bluetooth confirms the arrival and you are detected as driving"),
+              subtitle: const Text("Call as soon as you enter the area while connected to your car's Bluetooth. Off: wait the delay and re-check first"),
               value: s.immediateTrigger,
               onChanged: (v) => _save(s.copyWith(immediateTrigger: v)),
             ),
             SwitchListTile(
               secondary: const Icon(Icons.directions_car_outlined),
               title: const Text('Activity Recognition (in vehicle)'),
-              subtitle: const Text("Only speeds up arrivals. It never calls by itself: your car's Bluetooth must confirm"),
+              subtitle: const Text("Shown in the activity log only. It never calls and does not change when a call is made"),
               value: s.activityRecognitionEnabled,
               onChanged: (v) => _save(s.copyWith(activityRecognitionEnabled: v)),
             ),

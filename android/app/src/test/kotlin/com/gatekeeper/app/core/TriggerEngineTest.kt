@@ -21,7 +21,7 @@ class TriggerEngineTest {
         h.enter()
 
         assertEquals("no delay for Scenario B", 1, h.calls.size)
-        assertEquals(TriggerSource.ENTER_WHILE_IN_VEHICLE, h.calls.single().source)
+        assertEquals(TriggerSource.ENTER_WITH_CAR_BLUETOOTH, h.calls.single().source)
         assertTrue(h.timers.isEmpty())
     }
 
@@ -35,7 +35,7 @@ class TriggerEngineTest {
         assertEquals(0, h.calls.size)
         h.advance(5_000)
         assertEquals(1, h.calls.size)
-        assertEquals(TriggerSource.ENTER_WHILE_IN_VEHICLE_DELAYED, h.calls.single().source)
+        assertEquals(TriggerSource.ENTER_WITH_CAR_BLUETOOTH, h.calls.single().source)
     }
 
     @Test
@@ -255,7 +255,7 @@ class TriggerEngineTest {
         h.advanceSeconds(2)
         h.enter() // arrival while the fix is still being computed
         assertEquals(1, h.calls.size)
-        assertEquals(TriggerSource.ENTER_WHILE_IN_VEHICLE, h.calls.single().source)
+        assertEquals(TriggerSource.ENTER_WITH_CAR_BLUETOOTH, h.calls.single().source)
         h.locationFix(distanceMeters = 10.0, accuracyMeters = 5.0)
         h.advanceSeconds(600)
         assertEquals(1, h.calls.size)
@@ -751,14 +751,12 @@ class TriggerEngineTest {
     }
 
     @Test
-    fun `activity recognition disabled never makes an arrival immediate`() {
+    fun `activity recognition disabled still calls at once on a car arrival`() {
         val h = EngineHarness(config = EngineConfig(activityRecognitionEnabled = false))
         h.startOutside()
         h.drivingInCar()
         h.advanceSeconds(10)
         h.enter()
-        assertEquals(0, h.calls.size)
-        h.advance(5_000)
         assertEquals(1, h.calls.size)
         assertEquals(TriggerSource.ENTER_WITH_CAR_BLUETOOTH, h.calls.single().source)
     }
@@ -826,30 +824,33 @@ class TriggerEngineTest {
     }
 
     @Test
-    fun `bt2 entering while connected to the car uses the delayed revalidated path`() {
+    fun `bt2 entering while connected to the car calls at once without IN_VEHICLE`() {
         val h = EngineHarness()
         h.startOutside()
         h.carBluetooth(true)
         h.locationFix(distanceMeters = 8_000.0) // connected far from home
+        h.inVehicle(false) // Activity Recognition missed the drive
         h.advanceSeconds(600) // driving home, connected the whole way
         assertEquals("connecting outside the geofence never calls", 0, h.calls.size)
         h.enter()
-        assertEquals("no immediate call", 0, h.calls.size)
-        h.advance(5_000)
-        assertEquals(1, h.calls.size)
+        assertEquals("no delay", 1, h.calls.size)
         assertEquals(TriggerSource.ENTER_WITH_CAR_BLUETOOTH, h.calls.single().source)
+        assertTrue(h.timers.isEmpty())
+        h.advanceSeconds(600)
+        assertEquals("called once", 1, h.calls.size)
     }
 
     @Test
-    fun `bt2b IN_VEHICLE makes a car Bluetooth arrival immediate`() {
+    fun `bt2b an ENTER whose fix is old still calls at once`() {
         val h = EngineHarness()
         h.startOutside()
         h.carBluetooth(true)
-        h.inVehicle(true)
-        h.advanceSeconds(60)
-        h.enter()
+        h.locationFix(distanceMeters = 8_000.0)
+        h.advanceSeconds(600)
+        // Play services delivered the ENTER late: its time is that of a fix taken 2 minutes ago.
+        h.send(Event.GeofenceTransition(h.now - 120_000, entered = true))
         assertEquals(1, h.calls.size)
-        assertEquals(TriggerSource.ENTER_WHILE_IN_VEHICLE, h.calls.single().source)
+        assertEquals(TriggerSource.ENTER_WITH_CAR_BLUETOOTH, h.calls.single().source)
     }
 
     @Test

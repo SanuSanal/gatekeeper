@@ -16,8 +16,8 @@ Record for each: device model, Android version, OEM skin, pass/fail, and the rel
 
 ## 1. Scenario B: arrive while driving (immediate)
 
-- [ ] Drive into the geofence with IN_VEHICLE detected and car Bluetooth connected → call at ENTER with no delay (`ENTER_WHILE_IN_VEHICLE`).
-- [ ] Same without IN_VEHICLE detected → call 5 s after ENTER (`ENTER_WITH_CAR_BLUETOOTH`).
+- [ ] Drive into the geofence with car Bluetooth connected → call at ENTER with no delay (`ENTER_WITH_CAR_BLUETOOTH`), whether or not IN_VEHICLE was detected.
+- [ ] Same with *Call immediately when arriving by car* off → call 5 s after ENTER (`ENTER_WITH_CAR_BLUETOOTH`).
 - [ ] Note the ENTER latency relative to physically crossing the boundary.
 
 ## 2. Walk in (no call)
@@ -32,7 +32,7 @@ Record for each: device model, Android version, OEM skin, pass/fail, and the rel
 ## 4. Leaving: already inside, the car connects
 
 - [ ] Car chosen, parked inside for more than 5 min, process killed (`adb shell am kill com.gatekeeper.app`) → get in the car → `Car Bluetooth connected` → call after 5 s (`CAR_BLUETOOTH`).
-- [ ] Drive home connected to the car → `ENTER geofence` → call after 5 s (`ENTER_WITH_CAR_BLUETOOTH`), or at once if IN_VEHICLE is also detected.
+- [ ] Drive home connected to the car → `ENTER geofence` → call at once (`ENTER_WITH_CAR_BLUETOOTH`).
 - [ ] Turn the car off and on again within 5 min → no second call.
 - [ ] Restart the phone while connected to the car → log shows `Car Bluetooth state cleared (phone restarted)`.
 

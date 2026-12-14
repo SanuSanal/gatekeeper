@@ -44,7 +44,7 @@
 | Signal | Source | Wakes a dead process? | Qualifies as a vehicle signal? |
 |---|---|---|---|
 | Geofence ENTER/EXIT | `GeofencingClient`, PendingIntent → `GeofenceReceiver` | Yes | n/a (location) |
-| IN_VEHICLE ENTER/EXIT | Activity Recognition Transition API → `ActivityTransitionReceiver` | Yes | **No**: only makes a confirmed arrival immediate (it misfires at home) |
+| IN_VEHICLE ENTER/EXIT | Activity Recognition Transition API → `ActivityTransitionReceiver` | Yes | **No**: logged only (it misfires at home) |
 | Car Bluetooth ACL connect/disconnect | `ACTION_ACL_CONNECTED` / `_DISCONNECTED` (implicit-broadcast exception) → `CarBluetoothReceiver` | Yes | **Yes, the only one** (needs a car chosen) |
 | One-shot location fix | `FusedLocationProviderClient.getCurrentLocation` (high accuracy, ≤ 10 s old, ≤ 30 s to compute) | n/a (requested inside a decision window) | n/a: only corrects a false geofence EXIT |
 | Boot / app update | `BOOT_COMPLETED`, `MY_PACKAGE_REPLACED` | Yes | n/a (re-registers) |
@@ -58,9 +58,9 @@
 Phases (derived from persisted state): `STOPPED`, `MONITORING_OUTSIDE`, `MONITORING_INSIDE`, `WAITING_FOR_VEHICLE_SIGNAL`, `PENDING_DELAYED_CALL`, `CALLING`, `COOLDOWN`.
 
 ```
-   genuine ENTER + car BT + IN_VEHICLE ─────────────────────► attemptCall (Scenario B, immediate)
+   genuine ENTER + car BT ──────────────────────────────────► attemptCall (Scenario B, immediate)
 MONITORING_OUTSIDE ── genuine ENTER (no car BT) ──► WAITING_FOR_VEHICLE_SIGNAL
-   genuine ENTER + car BT ─────────┐                       │ rising edge: car BT connect
+   genuine ENTER + car BT, immediate trigger off ─┐        │ rising edge: car BT connect
    car BT connect while outside ──►│ RequestLocationFix    │ (IN_VEHICLE alone: logged, never a trigger)
      └ fix wholly inside radius ───┤ → INSIDE, new session ▼
                                    PENDING_DELAYED_CALL (delay, default 5 s; merges overlapping signals)
@@ -72,7 +72,7 @@ MONITORING_OUTSIDE ── genuine ENTER (no car BT) ──► WAITING_FOR_VEHICL
 Rules (see `TriggerEngine.kt`):
 
 1. **Only the car calls.** A call needs the chosen car's Bluetooth connected. Android Auto is not used (removed in 1.0.7). IN_VEHICLE never schedules a call by itself: Activity Recognition reports it for a phone carried around at home. Revalidation also requires the car to be connected.
-2. **Genuine ENTER** starts a new inside-session with `armed = true`. If the car is connected and IN_VEHICLE is too (and the immediate trigger is enabled), call now (Scenario B). Otherwise a connected car takes the delayed path. Without it, the engine waits for a later car connection.
+2. **Genuine ENTER** starts a new inside-session with `armed = true`. If the car is connected, call now (Scenario B), whatever IN_VEHICLE says: Activity Recognition rarely reports a drive in time to matter. With the immediate trigger turned off, a connected car takes the delayed path instead. Without the car, the engine waits for a later car connection.
 3. **Initial sync.** Transitions within 30 s of geofence or activity registration (start, reboot, settings change) only record state. They never fire Scenario B from possibly stale vehicle state.
 4. **Rising edge while inside and armed** schedules one pending call. A second signal while pending is merged, not duplicated.
 5. **Revalidation** after the delay re-checks everything, including a fresh SIM and permission reconcile. The runtime reconciles prerequisites before every external event and timer.

@@ -54,14 +54,13 @@ GateKeeper calls only when **both** of these are true:
 1. you are **inside** the parking geofence (a circle around your spot, 150 m by default), **and**
 2. your phone is connected to **your car's Bluetooth** (you choose the car once in Settings). Android Auto is not used.
 
-Android's activity detection (*in a vehicle*) never calls by itself, because it can report driving while you carry the phone around at home. It only lets an arrival that car Bluetooth confirms skip the 5 s wait.
+Android's activity detection (*in a vehicle*) never calls by itself, because it can report driving while you carry the phone around at home. It is only shown in the activity log and does not change when a call is made.
 
 The geofence can occasionally report that you left while you are still parked. If the car connects while the geofence says you're outside, GateKeeper takes **one fresh location fix** and calls only if the whole fix (position plus its accuracy margin) lies inside the parking circle. No fix, a vague fix or a fix elsewhere means no call.
 
 | Situation | What happens |
 |---|---|
-| **Arriving** with car Bluetooth connected, and you're detected as driving | Calls **immediately** |
-| **Arriving** with car Bluetooth connected, driving not detected | Waits **5 s**, re-checks everything, then calls |
+| **Arriving** (geofence ENTER) with car Bluetooth connected | Calls **immediately**, as soon as Android reports the ENTER (with the immediate trigger off: waits **5 s**, re-checks, then calls) |
 | **Leaving:** you're parked inside and you get into the car (its Bluetooth connects) | Waits **5 s**, re-checks everything, then calls |
 | **Leaving** after a false geofence EXIT: the car connects while the geofence says outside | One fresh location fix; if it's clearly at the parking spot, waits **5 s**, re-checks, then calls |
 | **Walking** into the area, or "in a vehicle" detected at home without the car connected | Never calls |
