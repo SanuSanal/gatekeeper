@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Only the downloaded update APK is shared with the system installer. -->
+<!-- Only the downloaded update APK (for the system installer) and the exported activity log
+     (for the app the user picks in the share sheet) are shared. -->
 <paths>
     <cache-path name="updates" path="updates/" />
+    <cache-path name="exports" path="exports/" />
 </paths>

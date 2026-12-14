@@ -2,7 +2,10 @@ package com.gatekeeper.app.bridge
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.content.ClipData
 import android.content.Intent
+import androidx.core.content.FileProvider
+import java.io.File
 import com.gatekeeper.app.EngineRuntime
 import com.gatekeeper.app.core.Event
 import com.gatekeeper.app.core.LogCategory
@@ -159,6 +162,22 @@ class HostApiImpl(
         runtime.logs.read(limit.toInt()).map { LogEntryMessage(it.timestamp, it.category, it.message) }
 
     override fun clearLogs() = runtime.logs.clear()
+
+    override fun shareLogs(fileName: String, content: String) {
+        // Keep only the latest export; the name comes from our own Dart code but is still reduced to a plain file name.
+        val safeName = fileName.replace(Regex("[^A-Za-z0-9._-]"), "_").ifBlank { "gatekeeper-log.txt" }
+        val dir = File(activity.cacheDir, "exports").apply { mkdirs() }
+        dir.listFiles()?.forEach { it.delete() }
+        val file = File(dir, safeName).apply { writeText(content) }
+        val uri = FileProvider.getUriForFile(activity, "${activity.packageName}.updates", file)
+        val send = Intent(Intent.ACTION_SEND)
+            .setType("text/plain")
+            .putExtra(Intent.EXTRA_STREAM, uri)
+            .putExtra(Intent.EXTRA_SUBJECT, "GateKeeper activity log")
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        send.clipData = ClipData.newRawUri(safeName, uri)
+        activity.startActivity(Intent.createChooser(send, "Export activity log"))
+    }
 
     @SuppressLint("MissingPermission")
     override suspend fun getCurrentLocation(): LocationMessage? {

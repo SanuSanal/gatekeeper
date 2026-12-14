@@ -91,14 +91,21 @@ class FakePlatform implements GateKeeperPlatform {
     );
   }
 
-  @override
-  Future<List<LogEntryMessage>> getLogs(int limit) async => [
-        LogEntryMessage(timestamp: 1700000000000, category: 'GEOFENCE', message: 'ENTER geofence'),
-        LogEntryMessage(timestamp: 1700000001000, category: 'CALL', message: 'Placing gate call'),
-      ];
+  /// Newest first, like the native log.
+  List<LogEntryMessage> logs = [
+    LogEntryMessage(timestamp: 1700000001000, category: 'CALL', message: 'Placing gate call'),
+    LogEntryMessage(timestamp: 1700000000000, category: 'GEOFENCE', message: 'ENTER geofence'),
+  ];
+  final List<({String fileName, String content})> shared = [];
 
   @override
-  Future<void> clearLogs() async {}
+  Future<List<LogEntryMessage>> getLogs(int limit) async => logs.take(limit).toList();
+
+  @override
+  Future<void> clearLogs() async => logs = [];
+
+  @override
+  Future<void> shareLogs(String fileName, String content) async => shared.add((fileName: fileName, content: content));
 
   @override
   Future<LocationMessage?> getCurrentLocation() async => LocationMessage(latitude: 12.97, longitude: 77.59);

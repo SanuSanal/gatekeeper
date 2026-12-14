@@ -200,6 +200,9 @@ abstract class GateKeeperHostApi {
 
   void clearLogs();
 
+  /// Writes [content] to a text file named [fileName] and opens the system share sheet for it.
+  void shareLogs(String fileName, String content);
+
   @async
   LocationMessage? getCurrentLocation();
 

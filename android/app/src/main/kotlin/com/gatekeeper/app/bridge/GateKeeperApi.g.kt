@@ -820,6 +820,8 @@ interface GateKeeperHostApi {
   fun stopMonitoring()
   fun getLogs(limit: Long): List<LogEntryMessage>
   fun clearLogs()
+  /** Writes [content] to a text file named [fileName] and opens the system share sheet for it. */
+  fun shareLogs(fileName: String, content: String)
   suspend fun getCurrentLocation(): LocationMessage?
   /**
    * Address / place search using Android's built-in Geocoder. Empty list if nothing found or
@@ -996,6 +998,25 @@ interface GateKeeperHostApi {
           channel.setMessageHandler { _, reply ->
             val wrapped: List<Any?> = try {
               api.clearLogs()
+              listOf(null)
+            } catch (exception: Throwable) {
+              GateKeeperApiPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.gatekeeper.GateKeeperHostApi.shareLogs$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val fileNameArg = args[0] as String
+            val contentArg = args[1] as String
+            val wrapped: List<Any?> = try {
+              api.shareLogs(fileNameArg, contentArg)
               listOf(null)
             } catch (exception: Throwable) {
               GateKeeperApiPigeonUtils.wrapError(exception)

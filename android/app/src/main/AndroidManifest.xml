@@ -107,7 +107,7 @@
             android:name=".system.StopMonitoringReceiver"
             android:exported="false" />
 
-        <!-- Shares only cache/updates/ with the package installer. -->
+        <!-- Shares only cache/updates/ (with the package installer) and cache/exports/ (the exported activity log). -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.updates"

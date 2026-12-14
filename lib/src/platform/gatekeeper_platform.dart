@@ -25,6 +25,9 @@ abstract class GateKeeperPlatform {
   Future<void> stopMonitoring();
   Future<List<LogEntryMessage>> getLogs(int limit);
   Future<void> clearLogs();
+
+  /// Saves [content] as a text file and opens the share sheet; throws PlatformException on failure.
+  Future<void> shareLogs(String fileName, String content);
   Future<LocationMessage?> getCurrentLocation();
   Future<List<PlaceMessage>> searchPlaces(String query);
   Future<List<BluetoothDeviceMessage>> listPairedDevices();
@@ -104,6 +107,9 @@ class PigeonGateKeeperPlatform implements GateKeeperPlatform, GateKeeperFlutterA
 
   @override
   Future<void> clearLogs() => _api.clearLogs();
+
+  @override
+  Future<void> shareLogs(String fileName, String content) => _api.shareLogs(fileName, content);
 
   @override
   Future<LocationMessage?> getCurrentLocation() => _api.getCurrentLocation();
